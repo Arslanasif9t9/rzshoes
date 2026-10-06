@@ -8,3 +8,5 @@
 > Commits you push to the connected branch sync back to Lovable and show up in
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
+
+- Use shared storefront components and one static catalog module for Phase 1 so live Cloud data can replace sample data without redesigning pages.
