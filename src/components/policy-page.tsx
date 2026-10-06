@@ -1,0 +1,2 @@
+import { PageIntro, SiteLayout } from "@/components/storefront";
+export function PolicyPage({ title, intro, children }: { title: string; intro: string; children: React.ReactNode }) { return <SiteLayout><PageIntro eyebrow="CUSTOMER CARE" title={title} copy={intro}/><article className="section-shell max-w-3xl py-12 text-sm leading-7 text-muted-foreground [&_h2]:mb-3 [&_h2]:mt-8 [&_h2]:text-2xl [&_h2]:text-foreground [&_p]:mb-4">{children}</article></SiteLayout> }
