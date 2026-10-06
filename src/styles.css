@@ -50,6 +50,8 @@
   --color-ring-offset-background: var(--background);
   --color-success: var(--success);
   --color-success-foreground: var(--success-foreground);
+  --color-hero-overlay: var(--hero-overlay);
+  --color-promo-overlay: var(--promo-overlay);
   --color-chart-1: var(--chart-1);
   --color-chart-2: var(--chart-2);
   --color-chart-3: var(--chart-3);
@@ -88,6 +90,8 @@
   --ring: oklch(0.73 0.12 82);
   --success: oklch(0.68 0.17 145);
   --success-foreground: oklch(0.99 0 0);
+  --hero-overlay: oklch(0.08 0.006 80 / 72%);
+  --promo-overlay: oklch(0.08 0.006 80 / 62%);
   --chart-1: oklch(0.646 0.222 41.116);
   --chart-2: oklch(0.6 0.118 184.704);
   --chart-3: oklch(0.398 0.07 227.392);
