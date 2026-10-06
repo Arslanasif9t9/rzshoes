@@ -71,7 +71,7 @@ export function Footer() {
       <FooterLinks title="CUSTOMER SERVICE" links={[["Return & Exchange", "/policies/returns"], ["Shipping Policy", "/policies/shipping"], ["Privacy Policy", "/policies/privacy"], ["Terms & Conditions", "/terms"], ["Contact Us", "/contact"]] as const} />
       <div><h3 className="mb-4 text-sm text-primary">HELP & SUPPORT</h3><div className="space-y-3 text-xs text-muted-foreground"><a className="block" href="tel:+923700180095">+92-370-01800-95</a><a className="block" href="mailto:rzshoes.pk@gmail.com">rzshoes.pk@gmail.com</a><p>Mon – Sun / 10AM – 10PM</p><p>R.Z Shoes, Khajoor Wali Gali, Narowal, Punjab, Pakistan</p></div></div>
     </div>
-    <div className="border-t border-border py-4 text-center text-[.62rem] text-muted-foreground">© 2026 R.Z Shoes. All Rights Reserved.</div>
+    <div className="border-t border-border py-4 text-center text-[.62rem] text-muted-foreground">© 2026 R.Z Shoes. All Rights Reserved. <br /><span className="mt-2 block">Developed by <a href="https://arslanasif9t9.github.io/portfolio--/" target="_blank" rel="noreferrer" className="text-primary hover:underline font-semibold">Arslanasif9t9</a></span></div>
   </footer>;
 }
 
