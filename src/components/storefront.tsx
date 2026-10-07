@@ -3,6 +3,8 @@ import { Heart, MapPin, Menu, Search, ShoppingBag, UserRound, X, Instagram, Face
 import { useState, type ReactNode } from "react";
 import { productWhatsAppUrl, products, whatsappNumber, type Product } from "@/lib/catalog";
 
+import { Button } from "@/components/ui/button";
+
 const nav = [
   ["HOME", "/"], ["SHOP", "/shop"], ["NEW ARRIVALS", "/new-arrivals"],
   ["BEST SELLERS", "/best-sellers"], ["SALE", "/sale"], ["ABOUT US", "/about"], ["CONTACT US", "/contact"],
@@ -25,12 +27,12 @@ export function Header() {
     <header className="sticky top-0 z-40 border-b border-border bg-background/95 backdrop-blur">
       <div className="section-shell grid min-h-20 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-5">
         <Logo />
-        <nav className="hidden items-center justify-center gap-7 lg:flex" aria-label="Main navigation">
+        <nav className="hidden items-center justify-center gap-5 xl:gap-7 lg:flex" aria-label="Main navigation">
           {nav.map(([label, to]) => <Link key={to} to={to} activeOptions={{ exact: to === "/" }} className="text-[.68rem] font-semibold text-muted-foreground transition-colors hover:text-primary" activeProps={{ className: "text-primary" }}>{label}</Link>)}
         </nav>
         <div className="flex items-center justify-end gap-1 sm:gap-3">
-          {[Search, UserRound, Heart, ShoppingBag].map((Icon, i) => <button key={i} className="grid size-9 place-items-center text-foreground transition-colors hover:text-primary" aria-label={["Search", "Account", "Wishlist", "Shopping bag"][i]}><Icon className="size-[18px]" /></button>)}
-          <button onClick={() => setOpen(!open)} className="grid size-9 place-items-center lg:hidden" aria-label="Toggle menu">{open ? <X /> : <Menu />}</button>
+          {[Search, UserRound, Heart, ShoppingBag].map((Icon, i) => <Button key={i} variant="ghost" size="icon" className="text-foreground hover:text-primary" title={["Search", "Account", "Wishlist", "Shopping bag"][i]} aria-label={["Search", "Account", "Wishlist", "Shopping bag"][i]}><Icon className="size-[18px]" /></Button>)}
+          <Button variant="ghost" size="icon" onClick={() => setOpen(!open)} className="lg:hidden" aria-label="Toggle menu" aria-expanded={open}>{open ? <X /> : <Menu />}</Button>
         </div>
       </div>
       {open && <nav className="section-shell grid border-t border-border py-3 lg:hidden" aria-label="Mobile navigation">{nav.map(([label, to]) => <Link key={to} to={to} onClick={() => setOpen(false)} className="border-b border-border/50 py-3 text-sm">{label}</Link>)}</nav>}
@@ -39,17 +41,17 @@ export function Header() {
 }
 
 export function SectionTitle({ children }: { children: ReactNode }) {
-  return <div className="mb-7 flex items-center justify-center gap-4"><span className="h-px w-10 gold-rule sm:w-20" /><h2 className="text-center text-2xl text-primary sm:text-3xl">{children}</h2><span className="h-px w-10 gold-rule sm:w-20" /></div>;
+  return <div className="mb-8 flex min-w-0 items-center justify-center gap-4"><span className="h-px w-6 shrink-0 gold-rule sm:w-16" /><h2 className="text-center text-2xl text-primary sm:text-4xl">{children}</h2><span className="h-px w-6 shrink-0 gold-rule sm:w-16" /></div>;
 }
 
 export function ProductCard({ product }: { product: Product }) {
-  return <article className="group border border-border bg-card">
+  return <article className="store-product group border border-border bg-card">
     <div className="relative aspect-square overflow-hidden bg-muted">
       <img src={product.image} alt={product.name} width={1024} height={1024} loading="lazy" className="size-full object-cover transition-transform duration-500 group-hover:scale-[1.035]" />
       {product.badge && <span className="absolute left-2 top-2 bg-primary px-2 py-1 text-[.55rem] font-bold text-primary-foreground">{product.badge}</span>}
-      <button aria-label={`Save ${product.name}`} className="absolute right-2 top-2 grid size-8 place-items-center rounded-full bg-background/80 text-foreground"><Heart className="size-4" /></button>
+      <Button variant="ghost" size="icon" aria-label={`Save ${product.name}`} title={`Save ${product.name}`} className="absolute right-2 top-2 size-8 rounded-full bg-background/80 text-foreground"><Heart className="size-4" /></Button>
     </div>
-    <div className="p-3 text-center">
+    <div className="product-details text-center">
       <p className="text-[.62rem] text-muted-foreground">{product.category} · {product.id}</p>
       <h3 className="mt-1 truncate text-base text-foreground">{product.name}</h3>
       <div className="mt-1 flex justify-center gap-2 text-sm"><strong>Rs. {product.price.toLocaleString("en-PK")}</strong>{product.oldPrice && <s className="text-muted-foreground">Rs. {product.oldPrice.toLocaleString("en-PK")}</s>}</div>
