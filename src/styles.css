@@ -1,6 +1,8 @@
 @import "tailwindcss" source(none);
 @source "../src";
 @import "tw-animate-css";
+@import "swiper/css";
+@import "swiper/css/effect-fade";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -20,7 +22,7 @@
 
 @theme inline {
   --font-display: "Cormorant Garamond", Georgia, serif;
-  --font-sans: "Manrope", sans-serif;
+  --font-sans: "Karla", sans-serif;
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -69,7 +71,7 @@
 
 :root {
   --radius: 0.25rem;
-  --background: oklch(0.115 0.006 80);
+  --background: oklch(0.135 0.003 106);
   --foreground: oklch(0.94 0.012 83);
   --card: oklch(0.16 0.008 80);
   --card-foreground: oklch(0.94 0.012 83);
@@ -172,6 +174,52 @@
 }
 
 @utility section-shell {
-  width: min(100% - 2rem, 82rem);
+  width: min(100% - 2rem, 78rem);
   margin-inline: auto;
+  @media (min-width: 768px) { width: min(100% - 6rem, 78rem); }
+  @media (min-width: 1536px) { width: min(100% - 10rem, 86rem); }
+}
+
+/* Hide the chrome, never the ability to scroll. */
+* { scrollbar-width: none; -ms-overflow-style: none; }
+*::-webkit-scrollbar { display: none; width: 0; height: 0; }
+html { scroll-behavior: smooth; }
+:root {
+  --hero-scrim: linear-gradient(90deg, var(--background) 0%, transparent 62%);
+  --hero-mobile-scrim: linear-gradient(0deg, var(--background) 0%, oklch(0.135 0.003 106 / 88%) 45%, transparent 100%);
+  --shadow-product: 0 16px 35px oklch(0 0 0 / 28%);
+}
+.hero-stage { height: 580px; }
+.hero-scrim { background: var(--hero-scrim); }
+.hero-content { position: relative; display: flex; align-items: center; height: 100%; padding-bottom: 35px; }
+.hero-title { font-size: 76px; line-height: .94; font-weight: 500; }
+.hero-slider .swiper-slide { height: 580px; }
+.hero-controls { position: absolute; bottom: 30px; left: 0; right: 0; z-index: 5; }
+.hero-progress { height: 2px; width: 36px; background: var(--border); transition: background .3s, width .3s; }
+.hero-progress[data-active="true"] { background: var(--primary); width: 56px; }
+.collection-slider { padding-bottom: 2px; }
+.collection-slider .swiper-slide { height: auto; }
+.collection-slider article { height: 100%; }
+.category-link img { transition: transform .45s, border-color .3s; }
+.category-link:hover img { transform: translateY(-5px); }
+.store-product { transition: border-color .3s, box-shadow .3s; }
+.store-product:hover { border-color: var(--primary); box-shadow: var(--shadow-product); }
+.store-product h3 { font-size: 20px; }
+.store-product .product-details { padding: 18px 12px; }
+@media (min-width: 1536px) {
+  .hero-stage, .hero-slider .swiper-slide { height: 650px; }
+  .hero-title { font-size: 88px; }
+}
+@media (max-width: 767px) {
+  .hero-stage, .hero-slider .swiper-slide { height: 570px; }
+  .hero-scrim { background: var(--hero-mobile-scrim); }
+  .hero-content { align-items: flex-end; padding-bottom: 82px; justify-content: center; }
+  .hero-title { font-size: 48px; }
+  .hero-controls { bottom: 22px; }
+  .store-product h3 { font-size: 17px; }
+  .store-product .product-details { padding: 12px 8px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
