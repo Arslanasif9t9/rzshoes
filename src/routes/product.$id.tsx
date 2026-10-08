@@ -1,0 +1,57 @@
+import { createFileRoute, Link, notFound } from '@tanstack/react-router';
+import { useEffect, useState } from 'react';
+import { ArrowLeft, ArrowUpRight, Check, MessageCircle, Pause, Play, Truck } from 'lucide-react';
+import { products, productWhatsAppUrl } from '@/lib/catalog';
+import { SiteLayout, SectionTitle } from '@/components/storefront';
+import { ProductSlider, Reveal } from '@/components/storefront-sliders';
+import { ProductMotionView } from '@/components/product-motion-view';
+import { Button } from '@/components/ui/button';
+
+export const Route = createFileRoute('/product/$id')({
+  beforeLoad: ({ params }) => { if (!products.some(p => p.id === params.id)) throw notFound(); },
+  head: ({ params }) => {
+    const product = products.find(p => p.id === params.id);
+    const title = product ? `${product.name} — R.Z Shoes` : 'Product not found — R.Z Shoes';
+    const description = product ? `Discover ${product.name}, ${product.category.toLowerCase()} from R.Z Shoes. View the details and enquire on WhatsApp.` : 'Explore the R.Z Shoes collection.';
+    return { meta: [{ title }, { name: 'description', content: description }, { property: 'og:title', content: title }, { property: 'og:description', content: description }, { property: 'og:type', content: 'website' }, { name: 'twitter:card', content: 'summary_large_image' }] };
+  },
+  component: ProductDetail,
+  notFoundComponent: () => <SiteLayout><div className="section-shell py-24 text-center"><h1 className="text-4xl text-primary">Pair not found</h1><Button asChild className="mt-6"><Link to="/shop">Explore the collection</Link></Button></div></SiteLayout>,
+});
+
+function ProductDetail() {
+  const { id } = Route.useParams();
+  const product = products.find(item => item.id === id);
+  const [mode, setMode] = useState<'motion' | 'photo'>('motion');
+  const [moving, setMoving] = useState(true);
+  const [size, setSize] = useState('');
+  const [origin, setOrigin] = useState('');
+  useEffect(() => { setOrigin(window.location.origin); setSize(''); }, [id]);
+  if (!product) return null;
+  const enquiry = `${productWhatsAppUrl(product)}${encodeURIComponent(`${size ? ` Preferred size: EU ${size}. Please confirm availability.` : ''} Product link: ${origin}/product/${product.id}`)}`;
+  return <SiteLayout>
+    <div className="section-shell py-6"><Link to="/shop" className="inline-flex items-center gap-2 text-xs text-muted-foreground hover:text-primary"><ArrowLeft className="size-4" /> THE COLLECTION</Link></div>
+    <section className="section-shell grid items-center gap-8 pb-14 lg:grid-cols-[1.15fr_1fr] lg:gap-16 lg:pb-20">
+      <Reveal className="min-w-0">
+        <div className="relative">
+          {mode === 'motion' ? <ProductMotionView image={product.image} name={product.name} moving={moving} /> : <img src={product.image} alt={product.name} width={1024} height={1024} className="aspect-square w-full object-contain" />}
+          {product.badge && <span className="absolute left-4 top-4 bg-primary px-3 py-1 text-[10px] font-bold text-primary-foreground">{product.badge}</span>}
+          {mode === 'motion' && <Button variant="outline" size="icon" className="absolute bottom-4 right-4 rounded-full bg-background/80" aria-label={moving ? 'Pause product motion' : 'Play product motion'} title={moving ? 'Pause product motion' : 'Play product motion'} onClick={() => setMoving(!moving)}>{moving ? <Pause /> : <Play />}</Button>}
+        </div>
+        <div className="mt-4 flex justify-center gap-2" aria-label="Product image view"><Button variant={mode === 'motion' ? 'default' : 'outline'} size="sm" onClick={() => setMode('motion')} aria-pressed={mode === 'motion'}>Motion view</Button><Button variant={mode === 'photo' ? 'default' : 'outline'} size="sm" onClick={() => setMode('photo')} aria-pressed={mode === 'photo'}>Photo</Button></div>
+      </Reveal>
+      <Reveal className="min-w-0">
+        <p className="text-xs font-semibold uppercase text-primary">R.Z SHOES / {product.category}</p>
+        <h1 className="mt-4 text-4xl leading-tight sm:text-5xl">{product.name}</h1>
+        <p className="mt-3 text-xs text-muted-foreground">PRODUCT ID · {product.id}</p>
+        <div className="mt-6 flex items-baseline gap-4"><strong className="text-2xl font-medium text-primary">Rs. {product.price.toLocaleString('en-PK')}</strong>{product.oldPrice && <s className="text-sm text-muted-foreground">Rs. {product.oldPrice.toLocaleString('en-PK')}</s>}</div>
+        <p className="mt-5 max-w-md text-sm leading-7 text-muted-foreground">A statement pair from the R.Z Shoes {product.category.toLowerCase()} collection. A closer look at the details, a new favourite for your wardrobe.</p>
+        <div className="mt-7 border-y border-border py-6"><div className="flex items-center justify-between"><p className="text-xs font-semibold">PREFERRED SIZE</p><span className="text-[11px] text-muted-foreground">EU sizing</span></div><div className="mt-3 flex flex-wrap gap-2">{['36','37','38','39','40','41'].map(value => <Button key={value} variant={size === value ? 'default' : 'outline'} className="size-10" aria-pressed={size === value} onClick={() => setSize(value)}>{value}</Button>)}</div><p className="mt-3 text-xs text-muted-foreground">Size availability confirmed on WhatsApp.</p></div>
+        <Button asChild className="mt-6 h-12 w-full rounded-none text-xs"><a href={enquiry} target="_blank" rel="noreferrer"><MessageCircle /> ENQUIRE ON WHATSAPP <ArrowUpRight /></a></Button>
+        <div className="mt-5 flex flex-wrap gap-5 text-xs text-muted-foreground"><span className="flex items-center gap-2"><Truck className="size-4 text-primary" /> Delivery across Pakistan</span><span className="flex items-center gap-2"><Check className="size-4 text-primary" /> Cash on delivery</span></div>
+        <dl className="mt-8 grid grid-cols-2 gap-4 border-t border-border pt-6 text-sm"><div><dt className="text-xs text-muted-foreground">Collection</dt><dd className="mt-2">{product.category}</dd></div><div><dt className="text-xs text-muted-foreground">Style reference</dt><dd className="mt-2">{product.id}</dd></div></dl>
+      </Reveal>
+    </section>
+    <section className="border-t border-border py-12"><Reveal className="section-shell"><SectionTitle>You May Also Love</SectionTitle><ProductSlider items={products.filter(p => p.id !== id)} /></Reveal></section>
+  </SiteLayout>;
+}
