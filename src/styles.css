@@ -198,6 +198,8 @@ html { scroll-behavior: smooth; }
 .hero-progress { height: 2px; width: 36px; background: var(--border); transition: background .3s, width .3s; }
 .hero-progress[data-active="true"] { background: var(--primary); width: 56px; }
 .collection-slider { padding-bottom: 2px; }
+.product-motion { background: var(--muted); }
+.product-motion canvas { display: block; width: 100%; height: 100%; touch-action: pan-y; }
 .collection-slider .swiper-slide { height: auto; }
 .collection-slider article { height: 100%; }
 .category-link img { transition: transform .45s, border-color .3s; }
