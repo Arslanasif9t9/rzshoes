@@ -1,5 +1,5 @@
 import { createFileRoute, Link, notFound } from '@tanstack/react-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ArrowLeft, ArrowUpRight, Check, MessageCircle, Pause, Play, Truck } from 'lucide-react';
 import { products, productWhatsAppUrl } from '@/lib/catalog';
 import { SiteLayout, SectionTitle } from '@/components/storefront';
@@ -25,8 +25,10 @@ function ProductDetail() {
   const [mode, setMode] = useState<'motion' | 'photo'>('motion');
   const [moving, setMoving] = useState(true);
   const [size, setSize] = useState('');
+  const [origin, setOrigin] = useState('');
+  useEffect(() => { setOrigin(window.location.origin); setSize(''); }, [id]);
   if (!product) return null;
-  const enquiry = `${productWhatsAppUrl(product)}${encodeURIComponent(`${size ? ` Preferred size: EU ${size}. Please confirm availability.` : ''} Product link: ${typeof window === 'undefined' ? '' : window.location.origin}/product/${product.id}`)}`;
+  const enquiry = `${productWhatsAppUrl(product)}${encodeURIComponent(`${size ? ` Preferred size: EU ${size}. Please confirm availability.` : ''} Product link: ${origin}/product/${product.id}`)}`;
   return <SiteLayout>
     <div className="section-shell py-6"><Link to="/shop" className="inline-flex items-center gap-2 text-xs text-muted-foreground hover:text-primary"><ArrowLeft className="size-4" /> THE COLLECTION</Link></div>
     <section className="section-shell grid items-center gap-8 pb-14 lg:grid-cols-[1.15fr_1fr] lg:gap-16 lg:pb-20">
