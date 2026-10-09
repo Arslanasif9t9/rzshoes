@@ -12,3 +12,4 @@
 - Use shared storefront components and one static catalog module for Phase 1 so live Cloud data can replace sample data without redesigning pages.
 - Use shared Swiper-based storefront sliders and Motion reveals with reduced-motion support; this keeps desktop and touch interactions consistent.
 - Product detail routes use catalog IDs and a lazy browser-only Three.js photo presentation with a static-image fallback; this preserves real product imagery without pretending to provide a 360-degree shoe model.
+- Home hero effects use a lazy client-mounted React Three Fiber photo scene with an always-present image fallback and only one visible scene; this preserves the photograph and limits GPU work.

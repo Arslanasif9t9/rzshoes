@@ -7,6 +7,7 @@ import { products } from "@/lib/catalog";
 import { SectionTitle, SiteLayout } from "@/components/storefront";
 import { StoreHero, CategorySlider, ProductSlider, Reveal } from "@/components/storefront-sliders";
 import { Button } from "@/components/ui/button";
+import { HomeEdits } from "@/components/home-edits";
 
 export const Route = createFileRoute("/")({
   head: () => ({ meta: [
@@ -41,7 +42,9 @@ function HomePage() {
       <Promo image={goldHeel} title="NEW COLLECTION 2026" copy="Step into luxury" to="/new-arrivals" />
     </Reveal>
 
-    <section className="border-y border-border bg-card py-12"><div className="section-shell"><SectionTitle>WHAT OUR CUSTOMERS SAY</SectionTitle><div className="grid gap-5 md:grid-cols-3">{[["Sana Khan", "Quality bohat achi thi. Delivery bhi time par mili. Highly recommended!"], ["Ayesha Malik", "Heel bilkul picture jaisi thi. R.Z Shoes is my favorite store now!"], ["Hina Shehzadi", "Excellent service and original products. Keep it up R.Z Shoes!"]].map(([name, quote]) => <blockquote key={name} className="border border-border p-6 text-center"><div className="text-primary">★★★★★</div><p className="my-4 text-xs leading-6 text-muted-foreground">“{quote}”</p><cite className="text-xs not-italic text-primary">{name}</cite></blockquote>)}</div></div></section>
+    <HomeEdits />
+
+    <section className="border-y border-border bg-card py-12"><Reveal className="section-shell"><SectionTitle>WHAT OUR CUSTOMERS SAY</SectionTitle><div className="grid gap-5 md:grid-cols-3">{[["Sana Khan", "Quality bohat achi thi. Delivery bhi time par mili. Highly recommended!"], ["Ayesha Malik", "Heel bilkul picture jaisi thi. R.Z Shoes is my favorite store now!"], ["Hina Shehzadi", "Excellent service and original products. Keep it up R.Z Shoes!"]].map(([name, quote]) => <blockquote key={name} className="border border-border p-6 text-center"><div className="text-primary">★★★★★</div><p className="my-4 text-xs leading-6 text-muted-foreground">“{quote}”</p><cite className="text-xs not-italic text-primary">{name}</cite></blockquote>)}</div></Reveal></section>
 
     <section className="section-shell py-12"><SectionTitle>VISIT OUR STORE</SectionTitle><div className="grid overflow-hidden border border-border md:grid-cols-2"><img src={blackHeel} alt="R.Z Shoes collection" width={1024} height={1024} loading="lazy" className="h-80 w-full object-cover"/><div className="flex flex-col justify-center bg-card p-7 sm:p-10"><h3 className="text-3xl text-primary">R.Z SHOES</h3><p className="mt-5 flex gap-3 text-sm text-muted-foreground"><MapPin className="size-5 shrink-0 text-primary"/>Khajoor Wali Gali, Narowal, Punjab, Pakistan</p><p className="mt-4 flex gap-3 text-sm text-muted-foreground"><Clock3 className="size-5 shrink-0 text-primary"/>Mon – Sun, 10:00 AM – 10:00 PM</p><a href="mailto:rzshoes.pk@gmail.com" className="mt-4 flex gap-3 text-sm text-muted-foreground"><Mail className="size-5 shrink-0 text-primary"/>rzshoes.pk@gmail.com</a><a href="https://maps.google.com/?q=Khajoor+Wali+Gali+Narowal" target="_blank" rel="noreferrer" className="mt-6 w-fit border border-primary px-5 py-3 text-xs font-bold text-primary">GET DIRECTIONS</a></div></div></section>
 
@@ -50,5 +53,5 @@ function HomePage() {
 }
 
 function Promo({ image, title, copy, to }: { image: string; title: string; copy: string; to: "/sale" | "/new-arrivals" }) {
-  return <div className="relative min-h-72 overflow-hidden border border-border"><img src={image} alt="" width={1024} height={1024} loading="lazy" className="absolute inset-0 size-full object-cover"/><div className="absolute inset-0 bg-promo-overlay"/><div className="relative flex h-full flex-col items-start justify-end p-7"><p className="font-display text-4xl text-primary">{title}</p><p className="mb-5 text-sm uppercase text-foreground">{copy}</p><Link to={to} className="bg-primary px-4 py-2 text-[.62rem] font-bold text-primary-foreground">SHOP NOW</Link></div></div>;
+  return <div className="promo-panel group relative min-h-72 overflow-hidden border border-border"><img src={image} alt="" width={1024} height={1024} loading="lazy" className="absolute inset-0 size-full object-cover transition-transform duration-700 group-hover:scale-105"/><div className="absolute inset-0 bg-promo-overlay"/><div className="relative flex h-full flex-col items-start justify-end p-7"><p className="font-display text-4xl text-primary">{title}</p><p className="mb-5 text-sm uppercase text-foreground">{copy}</p><Button asChild className="rounded-none px-4 py-2 text-[.62rem] font-bold"><Link to={to}>SHOP NOW</Link></Button></div></div>;
 }
