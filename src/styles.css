@@ -188,6 +188,7 @@ html { scroll-behavior: smooth; }
   --hero-scrim: linear-gradient(90deg, var(--background) 0%, transparent 62%);
   --hero-mobile-scrim: linear-gradient(0deg, var(--background) 0%, oklch(0.135 0.003 106 / 88%) 45%, transparent 100%);
   --shadow-product: 0 16px 35px oklch(0 0 0 / 28%);
+  --promo-sheen: linear-gradient(110deg, transparent 35%, oklch(0.94 0.012 83 / 14%) 50%, transparent 65%);
 }
 .hero-stage { height: 580px; }
 .hero-photo canvas { display: block; }

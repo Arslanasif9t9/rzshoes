@@ -2,9 +2,9 @@ import { Component, Suspense, lazy, useEffect, useRef, useState, type ReactNode 
 const HeroPhotoScene = lazy(() => import('./hero-photo-scene'));
 
 class PhotoFallback extends Component<{ children: ReactNode }, { failed: boolean }> {
-  state = { failed: false };
+  override state = { failed: false };
   static getDerivedStateFromError() { return { failed: true }; }
-  render() { return this.state.failed ? null : this.props.children; }
+  override render() { return this.state.failed ? null : this.props.children; }
 }
 
 export function HeroPhoto({ image, alt, active, moving, priority }: { image: string; alt: string; active: boolean; moving: boolean; priority: boolean }) {
@@ -27,7 +27,7 @@ export function HeroPhoto({ image, alt, active, moving, priority }: { image: str
     const reset = () => { pointer.current = { x: 0, y: 0 }; };
     section.addEventListener('pointermove', move);
     section.addEventListener('pointerleave', reset);
-    const observer = new IntersectionObserver(([entry]) => setVisible(entry.isIntersecting));
+    const observer = new IntersectionObserver(([entry]) => setVisible(entry?.isIntersecting ?? false));
     observer.observe(node);
     return () => { reduced.removeEventListener('change', update); observer.disconnect(); section.removeEventListener('pointermove', move); section.removeEventListener('pointerleave', reset); };
   }, []);
