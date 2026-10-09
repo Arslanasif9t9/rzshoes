@@ -1,0 +1,58 @@
+import { supabase } from "@/integrations/supabase/client";
+import type { Product } from "@/lib/catalog";
+
+/** Shown when a product has no image yet. */
+export const PLACEHOLDER_IMAGE = "/placeholder.svg";
+
+/** The shape returned by the storefront query below. */
+export type ProductRow = {
+  sku: string;
+  name: string;
+  price: number;
+  sale_price: number | null;
+  is_new: boolean;
+  is_best_seller: boolean;
+  categories: { name: string } | null;
+  product_images: { image_url: string; sort_order: number }[];
+};
+
+/** Turns a database row into the Product the storefront components use. */
+export function mapProductRow(row: ProductRow): Product {
+  const onSale = row.sale_price !== null && row.sale_price < row.price;
+  const cover = [...row.product_images].sort((a, b) => a.sort_order - b.sort_order)[0];
+  const badge: Product["badge"] = onSale ? "SALE" : row.is_best_seller ? "BEST SELLER" : row.is_new ? "NEW" : undefined;
+
+  return {
+    id: row.sku,
+    name: row.name,
+    category: row.categories?.name ?? "Footwear",
+    price: onSale ? (row.sale_price as number) : row.price,
+    ...(onSale ? { oldPrice: row.price } : {}),
+    image: cover?.image_url ?? PLACEHOLDER_IMAGE,
+    ...(badge ? { badge } : {}),
+    isNew: row.is_new,
+    isBestSeller: row.is_best_seller,
+    onSale,
+  };
+}
+
+/**
+ * All published products, newest first (ties broken by SKU).
+ * `is_published = true` is applied explicitly: when an admin is signed in, the
+ * database also lets them read drafts, and the public pages must never show those.
+ */
+export async function fetchProducts(): Promise<Product[]> {
+  const { data, error } = await supabase
+    .from("products")
+    .select("sku, name, price, sale_price, is_new, is_best_seller, categories(name), product_images(image_url, sort_order)")
+    .eq("is_published", true)
+    .order("created_at", { ascending: false })
+    .order("sku", { ascending: true })
+    .order("sort_order", { referencedTable: "product_images", ascending: true });
+
+  if (error) {
+    console.error("[products] load failed", error);
+    throw new Error(`Could not load products: ${error.message}`);
+  }
+  return (data ?? []).map(mapProductRow);
+}

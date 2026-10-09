@@ -1,16 +1,22 @@
 import { createFileRoute, Link, notFound } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
 import { ArrowLeft, ArrowUpRight, Check, MessageCircle, Pause, Play, Truck } from 'lucide-react';
-import { products, productWhatsAppUrl } from '@/lib/catalog';
+import { productWhatsAppUrl } from '@/lib/catalog';
+import { fetchProducts } from '@/lib/products';
 import { SiteLayout, SectionTitle } from '@/components/storefront';
 import { ProductSlider, Reveal } from '@/components/storefront-sliders';
 import { ProductMotionView } from '@/components/product-motion-view';
 import { Button } from '@/components/ui/button';
 
 export const Route = createFileRoute('/product/$id')({
-  beforeLoad: ({ params }) => { if (!products.some(p => p.id === params.id)) throw notFound(); },
-  head: ({ params }) => {
+  loader: async ({ params }) => {
+    const products = await fetchProducts();
     const product = products.find(p => p.id === params.id);
+    if (!product) throw notFound();
+    return { product, related: products.filter(p => p.id !== params.id) };
+  },
+  head: ({ loaderData }) => {
+    const product = loaderData?.product;
     const title = product ? `${product.name} — R.Z Shoes` : 'Product not found — R.Z Shoes';
     const description = product ? `Discover ${product.name}, ${product.category.toLowerCase()} from R.Z Shoes. View the details and enquire on WhatsApp.` : 'Explore the R.Z Shoes collection.';
     return { meta: [{ title }, { name: 'description', content: description }, { property: 'og:title', content: title }, { property: 'og:description', content: description }, { property: 'og:type', content: 'website' }, { name: 'twitter:card', content: 'summary_large_image' }] };
@@ -21,13 +27,12 @@ export const Route = createFileRoute('/product/$id')({
 
 function ProductDetail() {
   const { id } = Route.useParams();
-  const product = products.find(item => item.id === id);
+  const { product, related } = Route.useLoaderData();
   const [mode, setMode] = useState<'motion' | 'photo'>('motion');
   const [moving, setMoving] = useState(true);
   const [size, setSize] = useState('');
   const [origin, setOrigin] = useState('');
   useEffect(() => { setOrigin(window.location.origin); setSize(''); }, [id]);
-  if (!product) return null;
   const enquiry = `${productWhatsAppUrl(product)}${encodeURIComponent(`${size ? ` Preferred size: EU ${size}. Please confirm availability.` : ''} Product link: ${origin}/product/${product.id}`)}`;
   return <SiteLayout>
     <div className="section-shell py-6"><Link to="/shop" className="inline-flex items-center gap-2 text-xs text-muted-foreground hover:text-primary"><ArrowLeft className="size-4" /> THE COLLECTION</Link></div>
@@ -52,6 +57,6 @@ function ProductDetail() {
         <dl className="mt-8 grid grid-cols-2 gap-4 border-t border-border pt-6 text-sm"><div><dt className="text-xs text-muted-foreground">Collection</dt><dd className="mt-2">{product.category}</dd></div><div><dt className="text-xs text-muted-foreground">Style reference</dt><dd className="mt-2">{product.id}</dd></div></dl>
       </Reveal>
     </section>
-    <section className="border-t border-border py-12"><Reveal className="section-shell"><SectionTitle>You May Also Love</SectionTitle><ProductSlider items={products.filter(p => p.id !== id)} /></Reveal></section>
+    <section className="border-t border-border py-12"><Reveal className="section-shell"><SectionTitle>You May Also Love</SectionTitle><ProductSlider items={related} /></Reveal></section>
   </SiteLayout>;
 }

@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { Heart, MapPin, Menu, Search, ShoppingBag, UserRound, X, Instagram, Facebook, Music2, MessageCircle } from "lucide-react";
 import { useState, type ReactNode } from "react";
-import { productWhatsAppUrl, products, whatsappNumber, type Product } from "@/lib/catalog";
+import { productWhatsAppUrl, whatsappNumber, type Product } from "@/lib/catalog";
 
 import { Button } from "@/components/ui/button";
 
@@ -61,7 +61,7 @@ export function ProductCard({ product }: { product: Product }) {
   </article>;
 }
 
-export function ProductGrid({ items = products }: { items?: Product[] }) {
+export function ProductGrid({ items }: { items: Product[] }) {
   return <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">{items.map(product => <ProductCard key={product.id} product={product} />)}</div>;
 }
 

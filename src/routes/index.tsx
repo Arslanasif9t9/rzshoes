@@ -3,7 +3,7 @@ import { BadgeCheck, Headphones, PackageCheck, RefreshCw, ShieldCheck, Truck, Ma
 import goldHeel from "@/assets/gold-crystal-heel.jpg";
 import blackHeel from "@/assets/black-bow-heel.jpg";
 import redHeel from "@/assets/red-luxury-heel.jpg";
-import { products } from "@/lib/catalog";
+import { fetchProducts } from "@/lib/products";
 import { SectionTitle, SiteLayout } from "@/components/storefront";
 import { StoreHero, CategorySlider, ProductSlider, Reveal } from "@/components/storefront-sliders";
 import { Button } from "@/components/ui/button";
@@ -17,6 +17,7 @@ export const Route = createFileRoute("/")({
     { property: "og:description", content: "Premium ladies footwear, fast delivery and cash on delivery across Pakistan." },
     { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" },
   ] }),
+  loader: () => fetchProducts(),
   component: HomePage,
 });
 
@@ -27,6 +28,7 @@ const benefits = [
 ] as const;
 
 function HomePage() {
+  const products = Route.useLoaderData();
   return <SiteLayout>
     <StoreHero />
 
@@ -42,7 +44,7 @@ function HomePage() {
       <Promo image={goldHeel} title="NEW COLLECTION 2026" copy="Step into luxury" to="/new-arrivals" />
     </Reveal>
 
-    <HomeEdits />
+    <HomeEdits products={products} />
 
     <section className="border-y border-border bg-card py-12"><Reveal className="section-shell"><SectionTitle>WHAT OUR CUSTOMERS SAY</SectionTitle><div className="grid gap-5 md:grid-cols-3">{[["Sana Khan", "Quality bohat achi thi. Delivery bhi time par mili. Highly recommended!"], ["Ayesha Malik", "Heel bilkul picture jaisi thi. R.Z Shoes is my favorite store now!"], ["Hina Shehzadi", "Excellent service and original products. Keep it up R.Z Shoes!"]].map(([name, quote]) => <blockquote key={name} className="border border-border p-6 text-center"><div className="text-primary">★★★★★</div><p className="my-4 text-xs leading-6 text-muted-foreground">“{quote}”</p><cite className="text-xs not-italic text-primary">{name}</cite></blockquote>)}</div></Reveal></section>
 
