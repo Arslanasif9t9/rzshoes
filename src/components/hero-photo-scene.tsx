@@ -1,5 +1,5 @@
 import { Canvas, useFrame, useLoader, useThree } from '@react-three/fiber';
-import { useEffect, useRef, type MutableRefObject } from 'react';
+import { Suspense, useEffect, useRef, type MutableRefObject } from 'react';
 import { Mesh, TextureLoader, SRGBColorSpace } from 'three';
 
 function Photograph({ image, pointer, moving, onReady }: { image: string; pointer: MutableRefObject<{ x: number; y: number }>; moving: boolean; onReady: () => void }) {
@@ -32,5 +32,5 @@ function Photograph({ image, pointer, moving, onReady }: { image: string; pointe
 }
 
 export default function HeroPhotoScene({ image, pointer, moving, onReady }: { image: string; pointer: MutableRefObject<{ x: number; y: number }>; moving: boolean; onReady: () => void }) {
-  return <Canvas orthographic camera={{ position: [0, 0, 100], zoom: 1, near: .1, far: 2000 }} dpr={[1, 1.5]} flat gl={{ alpha: true, antialias: false }} fallback={null}><Photograph image={image} pointer={pointer} moving={moving} onReady={onReady} /></Canvas>;
+  return <Canvas orthographic camera={{ position: [0, 0, 100], zoom: 1, near: .1, far: 2000 }} dpr={[1, 1.5]} flat gl={{ alpha: true, antialias: false }} fallback={null}><Suspense fallback={null}><Photograph image={image} pointer={pointer} moving={moving} onReady={onReady} /></Suspense></Canvas>;
 }

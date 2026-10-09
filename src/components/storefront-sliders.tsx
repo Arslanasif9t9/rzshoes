@@ -10,6 +10,7 @@ import { ProductCard } from '@/components/storefront';
 import { categories, whatsappNumber, type Product } from '@/lib/catalog';
 import blackHero from '@/assets/rz-hero.jpg';
 import goldHero from '@/assets/rz-hero-gold.jpg';
+import { HeroPhoto } from '@/components/hero-photo';
 
 export function Reveal({ children, className = '' }: { children: ReactNode; className?: string }) {
   const reduced = useReducedMotion();
@@ -28,11 +29,12 @@ export function StoreHero() {
   return <section className="hero-stage relative overflow-hidden border-b border-border" aria-label="R.Z Shoes collections">
     <Swiper className="hero-slider h-full" modules={[A11y, Autoplay, EffectFade, Keyboard]} effect="fade" fadeEffect={{ crossFade: true }} speed={reduced ? 0 : 1000} autoplay={reduced ? false : { delay: 6500, disableOnInteraction: true, pauseOnMouseEnter: true }} keyboard={{ enabled: true, onlyInViewport: true }} onSwiper={instance => { slider.current = instance; }} onSlideChange={instance => setActive(instance.activeIndex)}>
       {slides.map((slide, index) => <SwiperSlide key={slide.eyebrow}>
-        <img src={slide.image} alt={slide.alt} width={1920} height={900} fetchPriority={index === 0 ? 'high' : 'auto'} className="absolute inset-0 size-full object-cover object-[73%_center] md:object-center" />
+        <HeroPhoto image={slide.image} alt={slide.alt} active={active === index} moving={!paused} priority={index === 0} />
         <div className="hero-scrim absolute inset-0" />
         <div className="section-shell hero-content">
           <motion.div className="w-full max-w-[560px] text-center md:text-left" initial={false} animate={{ opacity: active === index ? 1 : 0, y: active === index ? 0 : 15 }} transition={{ duration: reduced ? 0 : .7, delay: .12 }}>
             <p className="mb-4 text-xs font-semibold text-primary">♛ &nbsp; {slide.eyebrow}</p>
+            <p className="mb-3 font-display text-2xl text-foreground">R.Z Shoes</p>
             <h1 className="hero-title">{slide.line}<br /><span className="text-primary">{slide.accent}</span></h1>
             <p className="mt-4 font-display text-2xl italic md:text-4xl">{slide.copy}</p>
             <p className="mx-auto mt-5 max-w-[355px] text-sm leading-6 text-foreground/75 md:mx-0">Pakistan ki latest ladies heels, sandals aur stylish footwear. Behtareen quality, affordable prices aur fast delivery.</p>

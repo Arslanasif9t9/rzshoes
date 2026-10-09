@@ -190,6 +190,10 @@ html { scroll-behavior: smooth; }
   --shadow-product: 0 16px 35px oklch(0 0 0 / 28%);
 }
 .hero-stage { height: 580px; }
+.hero-photo canvas { display: block; }
+.promo-panel::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: var(--promo-sheen); transform: translateX(-120%); transition: transform .9s; }
+.promo-panel:hover::after { transform: translateX(120%); }
+.editorial-link:focus-visible { outline: 2px solid var(--primary); outline-offset: 6px; }
 .hero-scrim { background: var(--hero-scrim); }
 .hero-content { position: relative; display: flex; align-items: center; height: 100%; padding-bottom: 35px; }
 .hero-title { font-size: 76px; line-height: .94; font-weight: 500; }
