@@ -4,6 +4,7 @@ import { PLACEHOLDER_IMAGE, mapProductRow, type ProductRow } from "@/lib/product
 
 const base: ProductRow = {
   sku: "RZ-101",
+  slug: "crystal-party-heel",
   name: "Crystal Party Heel",
   price: 2950,
   sale_price: null,
@@ -17,6 +18,7 @@ describe("mapProductRow", () => {
   it("maps a regular product", () => {
     expect(mapProductRow(base)).toEqual({
       id: "RZ-101",
+      slug: "crystal-party-heel",
       name: "Crystal Party Heel",
       category: "Heels",
       price: 2950,

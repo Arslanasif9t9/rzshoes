@@ -2,11 +2,13 @@ import goldHeel from "@/assets/gold-crystal-heel.jpg";
 import blackHeel from "@/assets/black-bow-heel.jpg";
 import redHeel from "@/assets/red-luxury-heel.jpg";
 
-// A storefront product. `id` is the product SKU (e.g. "RZ-101").
+// A storefront product. `id` is the product SKU (e.g. "RZ-101"); `slug` is the
+// readable page address (e.g. "crystal-party-heel" -> /product/crystal-party-heel).
 // `price` is the price the customer pays today; when the product is on sale,
 // `oldPrice` holds the regular price. Built from database rows in lib/products.ts.
 export type Product = {
   id: string;
+  slug: string;
   name: string;
   category: string;
   price: number;
@@ -30,7 +32,13 @@ export const categories = [
 
 export const whatsappNumber = "923700180095";
 
-export function productWhatsAppUrl(product: Product) {
-  const message = `Assalam-o-Alaikum, I want to order ${product.name} (${product.id}) for Rs. ${product.price.toLocaleString("en-PK")}.`;
-  return `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`;
+/**
+ * WhatsApp link with a prepared order message: product name, product ID (SKU) and
+ * price, plus (when given) the customer's chosen size and the product page link.
+ */
+export function productWhatsAppUrl(product: Product, options: { size?: string; link?: string } = {}) {
+  const lines = [`Assalam-o-Alaikum, I want to order ${product.name} (${product.id}) for Rs. ${product.price.toLocaleString("en-PK")}.`];
+  if (options.size) lines.push(`Preferred size: EU ${options.size}. Please confirm availability.`);
+  if (options.link) lines.push(`Product link: ${options.link}`);
+  return `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(lines.join("\n"))}`;
 }

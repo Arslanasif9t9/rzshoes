@@ -47,13 +47,13 @@ export function SectionTitle({ children }: { children: ReactNode }) {
 export function ProductCard({ product }: { product: Product }) {
   return <article className="store-product group border border-border bg-card">
     <div className="relative aspect-square overflow-hidden bg-muted">
-      <Link to="/product/$id" params={{ id: product.id }} aria-label={`View ${product.name}`} className="block size-full"><img src={product.image} alt={product.name} width={1024} height={1024} loading="lazy" className="size-full object-cover transition-transform duration-500 group-hover:scale-[1.035]" /></Link>
+      <Link to="/product/$slug" params={{ slug: product.slug }} aria-label={`View ${product.name}`} className="block size-full"><img src={product.image} alt={product.name} width={1024} height={1024} loading="lazy" className="size-full object-cover transition-transform duration-500 group-hover:scale-[1.035]" /></Link>
       {product.badge && <span className="absolute left-2 top-2 bg-primary px-2 py-1 text-[.55rem] font-bold text-primary-foreground">{product.badge}</span>}
       <Button variant="ghost" size="icon" aria-label={`Save ${product.name}`} title={`Save ${product.name}`} className="absolute right-2 top-2 size-8 rounded-full bg-background/80 text-foreground"><Heart className="size-4" /></Button>
     </div>
     <div className="product-details text-center">
       <p className="text-[.62rem] text-muted-foreground">{product.category} · {product.id}</p>
-      <h3 className="mt-1 truncate text-base text-foreground"><Link to="/product/$id" params={{ id: product.id }} className="hover:text-primary">{product.name}</Link></h3>
+      <h3 className="mt-1 truncate text-base text-foreground"><Link to="/product/$slug" params={{ slug: product.slug }} className="hover:text-primary">{product.name}</Link></h3>
       <div className="mt-1 flex justify-center gap-2 text-sm"><strong>Rs. {product.price.toLocaleString("en-PK")}</strong>{product.oldPrice && <s className="text-muted-foreground">Rs. {product.oldPrice.toLocaleString("en-PK")}</s>}</div>
       <div className="my-2 text-xs text-primary">★★★★★</div>
       <a href={productWhatsAppUrl(product)} target="_blank" rel="noreferrer" className="flex min-h-9 items-center justify-center gap-2 border border-primary px-2 text-[.62rem] font-bold text-primary transition-colors hover:bg-primary hover:text-primary-foreground"><MessageCircle className="size-3.5" /> ORDER ON WHATSAPP</a>

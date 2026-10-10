@@ -7,6 +7,7 @@ export const PLACEHOLDER_IMAGE = "/placeholder.svg";
 /** The shape returned by the storefront query below. */
 export type ProductRow = {
   sku: string;
+  slug: string;
   name: string;
   price: number;
   sale_price: number | null;
@@ -24,6 +25,7 @@ export function mapProductRow(row: ProductRow): Product {
 
   return {
     id: row.sku,
+    slug: row.slug,
     name: row.name,
     category: row.categories?.name ?? "Footwear",
     price: onSale ? (row.sale_price as number) : row.price,
@@ -36,6 +38,30 @@ export function mapProductRow(row: ProductRow): Product {
   };
 }
 
+/** Address of a product page, e.g. "/product/crystal-party-heel". */
+export function productPath(product: Pick<Product, "slug">): string {
+  return `/product/${product.slug}`;
+}
+
+export type ProductLookup =
+  | { kind: "found"; product: Product }
+  | { kind: "redirect"; slug: string }
+  | { kind: "missing" };
+
+/**
+ * Resolves the last part of a /product/... address.
+ *  - exact slug            -> found
+ *  - old SKU link (RZ-101) or a differently-cased slug -> redirect to the real slug
+ *  - anything else         -> missing
+ */
+export function lookupProduct(products: Product[], param: string): ProductLookup {
+  const exact = products.find((product) => product.slug === param);
+  if (exact) return { kind: "found", product: exact };
+  const key = param.toLowerCase();
+  const alias = products.find((product) => product.slug === key || product.id.toLowerCase() === key);
+  return alias ? { kind: "redirect", slug: alias.slug } : { kind: "missing" };
+}
+
 /**
  * All published products, newest first (ties broken by SKU).
  * `is_published = true` is applied explicitly: when an admin is signed in, the
@@ -44,7 +70,7 @@ export function mapProductRow(row: ProductRow): Product {
 export async function fetchProducts(): Promise<Product[]> {
   const { data, error } = await supabase
     .from("products")
-    .select("sku, name, price, sale_price, is_new, is_best_seller, categories(name), product_images(image_url, sort_order)")
+    .select("sku, slug, name, price, sale_price, is_new, is_best_seller, categories(name), product_images(image_url, sort_order)")
     .eq("is_published", true)
     .order("created_at", { ascending: false })
     .order("sku", { ascending: true })
