@@ -24,7 +24,7 @@ function ProductsAdmin() {
 
   async function togglePublish(p: AdminProduct) {
     const { error } = await supabase.from("products").update({ is_published: !p.is_published }).eq("id", p.id);
-    if (error) return toast.error(error.message);
+    if (error) { toast.error(error.message); return; }
     toast.success(p.is_published ? "Product hidden" : "Product published");
     refresh();
   }

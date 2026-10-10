@@ -62,10 +62,10 @@ export function ProductForm({ product }: { product?: AdminProduct }) {
     const sale = f.sale_price.trim() ? Number(f.sale_price) : null;
     const stock = Number(f.stock_quantity || 0);
     const slug = slugify(f.slug || f.name);
-    if (!f.name.trim() || !f.sku.trim() || !slug) return toast.error("Name and SKU are required");
-    if (!Number.isInteger(price) || price <= 0) return toast.error("Price must be a whole number above 0");
-    if (sale !== null && (!Number.isInteger(sale) || sale <= 0 || sale >= price)) return toast.error("Sale price must be lower than price");
-    if (!Number.isInteger(stock) || stock < 0) return toast.error("Stock must be 0 or more");
+    if (!f.name.trim() || !f.sku.trim() || !slug) { toast.error("Name and SKU are required"); return; }
+    if (!Number.isInteger(price) || price <= 0) { toast.error("Price must be a whole number above 0"); return; }
+    if (sale !== null && (!Number.isInteger(sale) || sale <= 0 || sale >= price)) { toast.error("Sale price must be lower than price"); return; }
+    if (!Number.isInteger(stock) || stock < 0) { toast.error("Stock must be 0 or more"); return; }
 
     setSaving(true);
     const row = {
@@ -145,7 +145,7 @@ export function ProductForm({ product }: { product?: AdminProduct }) {
                   <img src={img.image_url} alt="" className="size-full object-cover" />
                   {i === 0 && <span className="absolute left-1 top-1 bg-primary px-1 text-[9px] font-bold text-primary-foreground">COVER</span>}
                   <div className="absolute right-1 top-1 flex gap-1">
-                    {i > 0 && <button type="button" title="Make cover" aria-label="Make cover" className="bg-background/80 p-1" onClick={() => setImages((s) => [s[i], ...s.filter((_, j) => j !== i)])}><Star className="size-3" /></button>}
+                    {i > 0 && <button type="button" title="Make cover" aria-label="Make cover" className="bg-background/80 p-1" onClick={() => setImages((s) => [img, ...s.filter((_, j) => j !== i)])}><Star className="size-3" /></button>}
                     <button type="button" title="Remove" aria-label="Remove photo" className="bg-background/80 p-1" onClick={() => { setImages((s) => s.filter((_, j) => j !== i)); if (img.id) setRemoved((r) => [...r, img]); }}><X className="size-3" /></button>
                   </div>
                 </div>

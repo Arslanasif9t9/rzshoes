@@ -34,7 +34,7 @@ function AuthPage() {
     setBusy(true);
     const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
     setBusy(false);
-    if (error) return toast.error("Email ya password ghalat hai.");
+    if (error) { toast.error("Email ya password ghalat hai."); return; }
     navigate({ to: "/admin" });
   }
 
