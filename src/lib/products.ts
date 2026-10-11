@@ -9,6 +9,7 @@ export type ProductRow = {
   sku: string;
   slug: string;
   name: string;
+  description: string;
   price: number;
   sale_price: number | null;
   is_new: boolean;
