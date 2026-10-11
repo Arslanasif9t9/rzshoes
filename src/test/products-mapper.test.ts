@@ -30,6 +30,11 @@ describe("mapProductRow", () => {
     });
   });
 
+  it("passes through a non-empty description and drops a blank one", () => {
+    expect(mapProductRow({ ...base, description: "Hand-finished crystal straps." }).description).toBe("Hand-finished crystal straps.");
+    expect(mapProductRow({ ...base, description: "   " }).description).toBeUndefined();
+  });
+
   it("uses the sale price as price and keeps the regular price as oldPrice", () => {
     const product = mapProductRow({ ...base, price: 3400, sale_price: 2850 });
     expect(product.price).toBe(2850);
