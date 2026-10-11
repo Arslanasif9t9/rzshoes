@@ -6,6 +6,7 @@ const base: ProductRow = {
   sku: "RZ-101",
   slug: "crystal-party-heel",
   name: "Crystal Party Heel",
+  description: "",
   price: 2950,
   sale_price: null,
   is_new: false,
