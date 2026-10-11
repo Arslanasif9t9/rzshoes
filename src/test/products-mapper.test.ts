@@ -6,6 +6,7 @@ const base: ProductRow = {
   sku: "RZ-101",
   slug: "crystal-party-heel",
   name: "Crystal Party Heel",
+  description: "",
   price: 2950,
   sale_price: null,
   is_new: false,
@@ -27,6 +28,11 @@ describe("mapProductRow", () => {
       isBestSeller: false,
       onSale: false,
     });
+  });
+
+  it("passes through a non-empty description and drops a blank one", () => {
+    expect(mapProductRow({ ...base, description: "Hand-finished crystal straps." }).description).toBe("Hand-finished crystal straps.");
+    expect(mapProductRow({ ...base, description: "   " }).description).toBeUndefined();
   });
 
   it("uses the sale price as price and keeps the regular price as oldPrice", () => {
