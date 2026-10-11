@@ -50,9 +50,9 @@ function ProductDetail() {
       <Reveal className="min-w-0">
         <p className="text-xs font-semibold uppercase text-primary">R.Z SHOES / {product.category}</p>
         <h1 className="mt-4 text-4xl leading-tight sm:text-5xl">{product.name}</h1>
-        <p className="mt-3 text-xs text-muted-foreground">PRODUCT ID · {product.id}</p>
+        {product.id && <p className="mt-3 text-xs text-muted-foreground">PRODUCT ID · {product.id}</p>}
         <div className="mt-6 flex items-baseline gap-4"><strong className="text-2xl font-medium text-primary">Rs. {product.price.toLocaleString('en-PK')}</strong>{product.oldPrice && <s className="text-sm text-muted-foreground">Rs. {product.oldPrice.toLocaleString('en-PK')}</s>}</div>
-        <p className="mt-5 max-w-md text-sm leading-7 text-muted-foreground">A statement pair from the R.Z Shoes {product.category.toLowerCase()} collection. A closer look at the details, a new favourite for your wardrobe.</p>
+        <p className="mt-5 max-w-md text-sm leading-7 text-muted-foreground">{product.description ?? `A statement pair from the R.Z Shoes ${product.category.toLowerCase()} collection. A closer look at the details, a new favourite for your wardrobe.`}</p>
         <div className="mt-7 border-y border-border py-6"><div className="flex items-center justify-between"><p className="text-xs font-semibold">PREFERRED SIZE</p><span className="text-[11px] text-muted-foreground">EU sizing</span></div><div className="mt-3 flex flex-wrap gap-2">{['36','37','38','39','40','41'].map(value => <Button key={value} variant={size === value ? 'default' : 'outline'} className="size-10" aria-pressed={size === value} onClick={() => setSize(value)}>{value}</Button>)}</div><p className="mt-3 text-xs text-muted-foreground">Size availability confirmed on WhatsApp.</p></div>
         <Button asChild className="mt-6 h-12 w-full rounded-none text-xs"><a href={enquiry} target="_blank" rel="noreferrer"><MessageCircle /> ENQUIRE ON WHATSAPP <ArrowUpRight /></a></Button>
         <div className="mt-5 flex flex-wrap gap-5 text-xs text-muted-foreground"><span className="flex items-center gap-2"><Truck className="size-4 text-primary" /> Delivery across Pakistan</span><span className="flex items-center gap-2"><Check className="size-4 text-primary" /> Cash on delivery</span></div>
