@@ -1,6 +1,6 @@
 import { createFileRoute, Link, Outlet, useNavigate } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { ExternalLink, LogOut, Package, Plus } from "lucide-react";
+import { ExternalLink, LogOut, Package, Plus, Settings } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { isAdminQuery } from "@/lib/admin-products";
 import { Logo } from "@/components/storefront";
@@ -29,6 +29,7 @@ function AdminLayout() {
           <div className="flex items-center gap-6"><Logo /><nav className="hidden gap-4 text-xs font-semibold sm:flex">
             <Link to="/admin" activeOptions={{ exact: true }} className="flex items-center gap-1 text-muted-foreground hover:text-primary" activeProps={{ className: "text-primary" }}><Package className="size-4" /> PRODUCTS</Link>
             <Link to="/admin/products/new" className="flex items-center gap-1 text-muted-foreground hover:text-primary" activeProps={{ className: "text-primary" }}><Plus className="size-4" /> ADD PRODUCT</Link>
+            <Link to="/admin/settings" className="flex items-center gap-1 text-muted-foreground hover:text-primary" activeProps={{ className: "text-primary" }}><Settings className="size-4" /> SETTINGS</Link>
           </nav></div>
           <div className="flex items-center gap-1">
             <Button asChild variant="ghost" size="sm"><a href="/" target="_blank" rel="noreferrer"><ExternalLink /> <span className="hidden sm:inline">View site</span></a></Button>
