@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { Heart, MapPin, Menu, Search, ShoppingBag, UserRound, X, Instagram, Facebook, Music2, MessageCircle } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { productWhatsAppUrl, whatsappNumber, type Product } from "@/lib/catalog";
+import { cartCount, useCart } from "@/lib/cart";
 
 import { Button } from "@/components/ui/button";
 
@@ -12,6 +13,13 @@ const nav = [
 
 export function Logo() {
   return <Link to="/" className="flex shrink-0 flex-col items-center text-primary" aria-label="R.Z Shoes home"><span className="font-display text-[2.1rem] leading-[.7]">R.Z</span><span className="mt-2 text-[.55rem] tracking-[.34em]">SHOES</span><span className="mt-1 text-[.35rem] tracking-[.2em]">FOR LADIES & KIDS</span></Link>;
+}
+
+function CartLink() {
+  const count = cartCount(useCart());
+  return <Button asChild variant="ghost" size="icon" className="relative text-foreground hover:text-primary" title="Shopping bag" aria-label={count ? `Shopping bag, ${count} items` : "Shopping bag"}>
+    <Link to="/cart"><ShoppingBag className="size-[18px]" />{count > 0 && <span className="absolute -right-0.5 -top-0.5 grid min-w-4 place-items-center rounded-full bg-primary px-1 text-[.6rem] font-bold leading-4 text-primary-foreground">{count}</span>}</Link>
+  </Button>;
 }
 
 export function Header() {
@@ -31,7 +39,8 @@ export function Header() {
           {nav.map(([label, to]) => <Link key={to} to={to} activeOptions={{ exact: to === "/" }} className="text-[.68rem] font-semibold text-muted-foreground transition-colors hover:text-primary" activeProps={{ className: "text-primary" }}>{label}</Link>)}
         </nav>
         <div className="flex items-center justify-end gap-1 sm:gap-3">
-          {[Search, UserRound, Heart, ShoppingBag].map((Icon, i) => <Button key={i} variant="ghost" size="icon" className="text-foreground hover:text-primary" title={["Search", "Account", "Wishlist", "Shopping bag"][i]} aria-label={["Search", "Account", "Wishlist", "Shopping bag"][i]}><Icon className="size-[18px]" /></Button>)}
+          {[Search, UserRound, Heart].map((Icon, i) => <Button key={i} variant="ghost" size="icon" className="text-foreground hover:text-primary" title={["Search", "Account", "Wishlist"][i]} aria-label={["Search", "Account", "Wishlist"][i]}><Icon className="size-[18px]" /></Button>)}
+          <CartLink />
           <Button variant="ghost" size="icon" onClick={() => setOpen(!open)} className="lg:hidden" aria-label="Toggle menu" aria-expanded={open}>{open ? <X /> : <Menu />}</Button>
         </div>
       </div>

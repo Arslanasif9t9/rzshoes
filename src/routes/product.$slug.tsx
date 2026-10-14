@@ -1,6 +1,8 @@
-import { createFileRoute, Link, notFound, redirect } from '@tanstack/react-router';
+import { createFileRoute, Link, notFound, redirect, useNavigate } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
-import { ArrowLeft, ArrowUpRight, Check, MessageCircle, Pause, Play, Truck } from 'lucide-react';
+import { ArrowLeft, ArrowUpRight, Check, MessageCircle, Pause, Play, ShoppingBag, Truck } from 'lucide-react';
+import { toast } from 'sonner';
+import { addToCart } from '@/lib/cart';
 import { productWhatsAppUrl } from '@/lib/catalog';
 import { fetchProducts, lookupProduct, productPath } from '@/lib/products';
 import { SiteLayout, SectionTitle } from '@/components/storefront';
@@ -34,6 +36,12 @@ function ProductDetail() {
   const [moving, setMoving] = useState(true);
   const [size, setSize] = useState('');
   const [origin, setOrigin] = useState('');
+  const navigate = useNavigate();
+  function addBag() {
+    if (!size) { toast.error('Pehle apna size select karein.'); return; }
+    addToCart({ sku: product.id, slug: product.slug, name: product.name, image: product.image, price: product.price, size });
+    toast.success('Bag mein add ho gaya', { action: { label: 'View bag', onClick: () => navigate({ to: '/cart' }) } });
+  }
   useEffect(() => { setOrigin(window.location.origin); setSize(''); }, [product.slug]);
   const enquiry = productWhatsAppUrl(product, { size, ...(origin ? { link: `${origin}${productPath(product)}` } : {}) });
   return <SiteLayout>
@@ -53,8 +61,9 @@ function ProductDetail() {
         {product.id && <p className="mt-3 text-xs text-muted-foreground">PRODUCT ID · {product.id}</p>}
         <div className="mt-6 flex items-baseline gap-4"><strong className="text-2xl font-medium text-primary">Rs. {product.price.toLocaleString('en-PK')}</strong>{product.oldPrice && <s className="text-sm text-muted-foreground">Rs. {product.oldPrice.toLocaleString('en-PK')}</s>}</div>
         <p className="mt-5 max-w-md text-sm leading-7 text-muted-foreground">{product.description ?? `A statement pair from the R.Z Shoes ${product.category.toLowerCase()} collection. A closer look at the details, a new favourite for your wardrobe.`}</p>
-        <div className="mt-7 border-y border-border py-6"><div className="flex items-center justify-between"><p className="text-xs font-semibold">PREFERRED SIZE</p><span className="text-[11px] text-muted-foreground">EU sizing</span></div><div className="mt-3 flex flex-wrap gap-2">{['36','37','38','39','40','41'].map(value => <Button key={value} variant={size === value ? 'default' : 'outline'} className="size-10" aria-pressed={size === value} onClick={() => setSize(value)}>{value}</Button>)}</div><p className="mt-3 text-xs text-muted-foreground">Size availability confirmed on WhatsApp.</p></div>
-        <Button asChild className="mt-6 h-12 w-full rounded-none text-xs"><a href={enquiry} target="_blank" rel="noreferrer"><MessageCircle /> ENQUIRE ON WHATSAPP <ArrowUpRight /></a></Button>
+        <div className="mt-7 border-y border-border py-6"><div className="flex items-center justify-between"><p className="text-xs font-semibold">PREFERRED SIZE</p><span className="text-[11px] text-muted-foreground">EU sizing</span></div><div className="mt-3 flex flex-wrap gap-2">{['36','37','38','39','40','41'].map(value => <Button key={value} variant={size === value ? 'default' : 'outline'} className="size-10" aria-pressed={size === value} onClick={() => setSize(value)}>{value}</Button>)}</div><p className="mt-3 text-xs text-muted-foreground">Size select karein, phir bag mein add karein.</p></div>
+        <Button className="mt-6 h-12 w-full rounded-none text-xs" onClick={addBag}><ShoppingBag /> ADD TO BAG</Button>
+        <Button asChild variant="outline" className="mt-3 h-12 w-full rounded-none text-xs"><a href={enquiry} target="_blank" rel="noreferrer"><MessageCircle /> ENQUIRE ON WHATSAPP <ArrowUpRight /></a></Button>
         <div className="mt-5 flex flex-wrap gap-5 text-xs text-muted-foreground"><span className="flex items-center gap-2"><Truck className="size-4 text-primary" /> Delivery across Pakistan</span><span className="flex items-center gap-2"><Check className="size-4 text-primary" /> Cash on delivery</span></div>
         <dl className="mt-8 grid grid-cols-2 gap-4 border-t border-border pt-6 text-sm"><div><dt className="text-xs text-muted-foreground">Collection</dt><dd className="mt-2">{product.category}</dd></div>{product.id && <div><dt className="text-xs text-muted-foreground">Style reference</dt><dd className="mt-2">{product.id}</dd></div>}</dl>
       </Reveal>
