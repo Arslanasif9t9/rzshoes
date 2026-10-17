@@ -32,7 +32,7 @@ function AdminLayout() {
     navigate({ to: "/auth" });
   }
   if (!isAdmin) {
-    return <main className="flex min-h-screen flex-col items-center justify-center gap-4 bg-background p-6 text-center"><h1 className="text-3xl text-primary">Access denied</h1><p className="text-sm text-muted-foreground">Yeh account admin nahi hai.</p><Button onClick={signOut}>Sign out</Button></main>;
+    return <main className="flex min-h-screen flex-col items-center justify-center gap-4 bg-background p-6 text-center"><h1 className="text-3xl text-primary">Access denied</h1><p className="text-sm text-muted-foreground">This account does not have admin access.</p><Button onClick={signOut}>Sign out</Button></main>;
   }
   return (
     <div className="min-h-screen bg-background">

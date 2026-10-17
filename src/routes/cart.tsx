@@ -14,12 +14,12 @@ export const Route = createFileRoute("/cart")({
 const rs = (n: number) => `Rs. ${n.toLocaleString("en-PK")}`;
 
 function CartPage() {
-  const { items, unavailable, subtotal, fee, total, delivery } = useLiveCart();
+  const { items, unavailable, subtotal, fee, total, store: delivery } = useLiveCart();
   const blocked = items.some((i) => unavailable.has(i.sku));
   const toFree = delivery.free_delivery_threshold != null && fee > 0 ? delivery.free_delivery_threshold - subtotal : 0;
 
   if (items.length === 0) {
-    return <SiteLayout><div className="section-shell py-24 text-center"><ShoppingBag className="mx-auto size-10 text-primary" /><h1 className="mt-4 text-4xl text-primary">Your bag is empty</h1><p className="mt-2 text-sm text-muted-foreground">Apni pasand ki jooti chunein aur bag mein daalein.</p><Button asChild className="mt-6"><Link to="/shop">Explore the collection</Link></Button></div></SiteLayout>;
+    return <SiteLayout><div className="section-shell py-24 text-center"><ShoppingBag className="mx-auto size-10 text-primary" /><h1 className="mt-4 text-4xl text-primary">Your bag is empty</h1><p className="mt-2 text-sm text-muted-foreground">Pick a pair you love and add it to your bag.</p><Button asChild className="mt-6"><Link to="/shop">Explore the collection</Link></Button></div></SiteLayout>;
   }
 
   return <SiteLayout>
@@ -34,7 +34,7 @@ function CartPage() {
               <div className="min-w-0 flex-1">
                 <p className="truncate font-medium">{i.name}</p>
                 <p className="text-xs text-muted-foreground">{i.sku} · Size {i.size}</p>
-                {gone ? <p className="mt-2 text-xs text-destructive">Yeh product ab available nahi. Isay remove kar dein.</p> : <p className="mt-1 text-sm text-primary">{rs(i.price)}</p>}
+                {gone ? <p className="mt-2 text-xs text-destructive">This product is no longer available. Please remove it.</p> : <p className="mt-1 text-sm text-primary">{rs(i.price)}</p>}
                 <div className="mt-3 flex items-center justify-between gap-2">
                   <div className="flex items-center border border-border">
                     <Button variant="ghost" size="icon" className="size-8" aria-label="Decrease quantity" disabled={gone || i.quantity <= 1} onClick={() => setQuantity(i.sku, i.size, i.quantity - 1)}><Minus /></Button>
@@ -54,7 +54,7 @@ function CartPage() {
             <div className="flex justify-between"><dt className="text-muted-foreground">Delivery</dt><dd>{fee === 0 ? "Free" : rs(fee)}</dd></div>
             <div className="flex justify-between border-t border-border pt-3 text-base"><dt>Total</dt><dd className="font-medium text-primary">{rs(total)}</dd></div>
           </dl>
-          {toFree > 0 && <p className="mt-3 text-xs text-muted-foreground">{rs(toFree)} ka aur order karein, delivery free ho jayegi.</p>}
+          {toFree > 0 && <p className="mt-3 text-xs text-muted-foreground">Add {rs(toFree)} more to get free delivery.</p>}
           <p className="mt-3 text-xs text-muted-foreground">Payment: Cash on Delivery</p>
           {blocked ? <Button disabled className="mt-5 h-12 w-full rounded-none text-xs">REMOVE UNAVAILABLE ITEMS</Button> : <Button asChild className="mt-5 h-12 w-full rounded-none text-xs"><Link to="/checkout">PROCEED TO CHECKOUT</Link></Button>}
           <Button asChild variant="ghost" className="mt-2 w-full text-xs"><Link to="/shop">Continue shopping</Link></Button>

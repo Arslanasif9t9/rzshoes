@@ -1,11 +1,12 @@
 # Roadmap
 
 - [x] Phase 1: Reference-matched responsive storefront UI
-- [x] Complete Phase 1: verify desktop/mobile refinement and add clickable individual product details with footwear-related Three.js
-- [x] Request publishing of the verified Phase 1 storefront
-- [x] Final Phase 1 polish: photo-based Three.js hero, attractive home-page details, verify and request publishing
-- [ ] Phase 2: Cloud, admin login, live products and WhatsApp product flow
-- [ ] Phase 3: Cart, checkout and order management
-- [ ] Phase 4: Growth and operational enhancements
+- [x] Phase 2: Cloud, admin login, live products, product page
+- [x] Phase 3a: Bag, cash-on-delivery checkout, order confirmation, admin Orders (list, detail, status, notes)
+- [x] Phase 3b: Admin Settings: delivery rule, store contact (number/email/address used site-wide), password, email
+- [x] Phase 3c: Customer accounts (sign up, sign in, reset password, saved details, My Orders)
+- [x] Phase 3d: Order tracking: status timeline, courier + tracking number, guest /track page
+- [ ] Owner testing of 3b-3d (migrations 0002-0004 must be run first)
+- [ ] Later: stock check at checkout, order e-mail/SMS, dashboard summaries, product search, wishlist, reviews, online payments
 
-Current focus: Phase 1 only. Later phases remain intentionally pending.
+See `docs/PROJECT_CONTEXT.md` and `docs/database/README.md` for how to continue.

@@ -5,6 +5,7 @@ import blackHeel from "@/assets/black-bow-heel.jpg";
 import redHeel from "@/assets/red-luxury-heel.jpg";
 import { fetchProducts } from "@/lib/products";
 import { SectionTitle, SiteLayout } from "@/components/storefront";
+import { formatPhone, useStore } from "@/lib/store-settings";
 import { StoreHero, CategorySlider, ProductSlider, Reveal } from "@/components/storefront-sliders";
 import { Button } from "@/components/ui/button";
 import { HomeEdits } from "@/components/home-edits";
@@ -29,10 +30,12 @@ const benefits = [
 
 function HomePage() {
   const products = Route.useLoaderData();
+  const store = useStore();
+  const strip = benefits.map((b) => (b[1] === "CUSTOMER SUPPORT" ? ([b[0], b[1], formatPhone(store.contact_number)] as const) : b));
   return <SiteLayout>
     <StoreHero />
 
-    <section className="border-b border-border bg-card"><div className="section-shell grid grid-cols-2 divide-x divide-border py-5 md:grid-cols-5">{benefits.map(([Icon, title, text]) => <div key={title} className="flex items-center gap-3 px-3 py-3 md:justify-center"><Icon className="size-7 shrink-0 text-primary" /><div><h3 className="font-sans text-[.62rem] font-bold">{title}</h3><p className="mt-1 text-[.55rem] text-muted-foreground">{text}</p></div></div>)}</div></section>
+    <section className="border-b border-border bg-card"><div className="section-shell grid grid-cols-2 divide-x divide-border py-5 md:grid-cols-5">{strip.map(([Icon, title, text]) => <div key={title} className="flex items-center gap-3 px-3 py-3 md:justify-center"><Icon className="size-7 shrink-0 text-primary" /><div><h3 className="font-sans text-[.62rem] font-bold">{title}</h3><p className="mt-1 text-[.55rem] text-muted-foreground">{text}</p></div></div>)}</div></section>
 
     <section className="section-shell py-12 md:py-16"><Reveal><SectionTitle>SHOP BY CATEGORY</SectionTitle><CategorySlider /></Reveal></section>
 
@@ -46,9 +49,9 @@ function HomePage() {
 
     <HomeEdits products={products} />
 
-    <section className="border-y border-border bg-card py-12"><Reveal className="section-shell"><SectionTitle>WHAT OUR CUSTOMERS SAY</SectionTitle><div className="grid gap-5 md:grid-cols-3">{[["Sana Khan", "Quality bohat achi thi. Delivery bhi time par mili. Highly recommended!"], ["Ayesha Malik", "Heel bilkul picture jaisi thi. R.Z Shoes is my favorite store now!"], ["Hina Shehzadi", "Excellent service and original products. Keep it up R.Z Shoes!"]].map(([name, quote]) => <blockquote key={name} className="border border-border p-6 text-center"><div className="text-primary">★★★★★</div><p className="my-4 text-xs leading-6 text-muted-foreground">“{quote}”</p><cite className="text-xs not-italic text-primary">{name}</cite></blockquote>)}</div></Reveal></section>
+    <section className="border-y border-border bg-card py-12"><Reveal className="section-shell"><SectionTitle>WHAT OUR CUSTOMERS SAY</SectionTitle><div className="grid gap-5 md:grid-cols-3">{[["Sana Khan", "The quality was great and the delivery arrived on time. Highly recommended!"], ["Ayesha Malik", "The heel looked exactly like the picture. R.Z Shoes is my favorite store now!"], ["Hina Shehzadi", "Excellent service and original products. Keep it up R.Z Shoes!"]].map(([name, quote]) => <blockquote key={name} className="border border-border p-6 text-center"><div className="text-primary">★★★★★</div><p className="my-4 text-xs leading-6 text-muted-foreground">“{quote}”</p><cite className="text-xs not-italic text-primary">{name}</cite></blockquote>)}</div></Reveal></section>
 
-    <section className="section-shell py-12"><SectionTitle>VISIT OUR STORE</SectionTitle><div className="grid overflow-hidden border border-border md:grid-cols-2"><img src={blackHeel} alt="R.Z Shoes collection" width={1024} height={1024} loading="lazy" className="h-80 w-full object-cover"/><div className="flex flex-col justify-center bg-card p-7 sm:p-10"><h3 className="text-3xl text-primary">R.Z SHOES</h3><p className="mt-5 flex gap-3 text-sm text-muted-foreground"><MapPin className="size-5 shrink-0 text-primary"/>Khajoor Wali Gali, Narowal, Punjab, Pakistan</p><p className="mt-4 flex gap-3 text-sm text-muted-foreground"><Clock3 className="size-5 shrink-0 text-primary"/>Mon – Sun, 10:00 AM – 10:00 PM</p><a href="mailto:rzshoes.pk@gmail.com" className="mt-4 flex gap-3 text-sm text-muted-foreground"><Mail className="size-5 shrink-0 text-primary"/>rzshoes.pk@gmail.com</a><a href="https://maps.google.com/?q=Khajoor+Wali+Gali+Narowal" target="_blank" rel="noreferrer" className="mt-6 w-fit border border-primary px-5 py-3 text-xs font-bold text-primary">GET DIRECTIONS</a></div></div></section>
+    <section className="section-shell py-12"><SectionTitle>VISIT OUR STORE</SectionTitle><div className="grid overflow-hidden border border-border md:grid-cols-2"><img src={blackHeel} alt="R.Z Shoes collection" width={1024} height={1024} loading="lazy" className="h-80 w-full object-cover"/><div className="flex flex-col justify-center bg-card p-7 sm:p-10"><h3 className="text-3xl text-primary">R.Z SHOES</h3><p className="mt-5 flex gap-3 text-sm text-muted-foreground"><MapPin className="size-5 shrink-0 text-primary"/>{store.store_address}</p><p className="mt-4 flex gap-3 text-sm text-muted-foreground"><Clock3 className="size-5 shrink-0 text-primary"/>Mon – Sun, 10:00 AM – 10:00 PM</p><a href={`mailto:${store.contact_email}`} className="mt-4 flex gap-3 text-sm text-muted-foreground"><Mail className="size-5 shrink-0 text-primary"/>{store.contact_email}</a><a href="https://maps.google.com/?q=Khajoor+Wali+Gali+Narowal" target="_blank" rel="noreferrer" className="mt-6 w-fit border border-primary px-5 py-3 text-xs font-bold text-primary">GET DIRECTIONS</a></div></div></section>
 
     <section className="border-y border-border bg-card"><form className="section-shell grid items-center gap-5 py-7 md:grid-cols-[1fr_1.2fr]" onSubmit={e => e.preventDefault()}><div><h2 className="text-xl text-primary">SUBSCRIBE TO OUR NEWSLETTER</h2><p className="text-xs text-muted-foreground">Exclusive deals and new arrivals directly in your inbox.</p></div><div className="grid grid-cols-[minmax(0,1fr)_auto]"><input type="email" required maxLength={255} placeholder="Enter your email" aria-label="Email address" className="min-w-0 border border-border bg-background px-4 py-3 text-sm outline-none focus:border-primary"/><Button className="h-auto rounded-none px-5 text-xs font-bold">SUBSCRIBE</Button></div></form></section>
   </SiteLayout>;

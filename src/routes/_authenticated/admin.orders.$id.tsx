@@ -4,7 +4,10 @@ import { useState } from "react";
 import { ArrowLeft, MessageCircle, Phone } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { adminOrderQuery, orderDate, ORDER_STATUSES, rs, STATUS_CLASS, STATUS_LABEL, whatsappDigits, type OrderStatus, type OrderWithItems } from "@/lib/admin-orders";
+import { adminOrderQuery, orderDate, ORDER_STATUSES, rs, STATUS_CLASS, STATUS_LABEL, type OrderStatus, type OrderWithItems } from "@/lib/admin-orders";
+import { toDigits, waUrl } from "@/lib/store-settings";
+import { OrderTimeline } from "@/components/order-timeline";
+import { Input } from "@/components/ui/input";
 import { PLACEHOLDER_IMAGE } from "@/lib/products";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -25,8 +28,11 @@ function OrderDetail() {
 function Detail({ order }: { order: OrderWithItems }) {
   const qc = useQueryClient();
   const [status, setStatus] = useState<OrderStatus>(order.status);
-  const [note, setNote] = useState(order.admin_note);
+  const [note, setNote] = useState(order.admin_note ?? "");
   const [busy, setBusy] = useState(false);
+  const [courier, setCourier] = useState(order.courier ?? "");
+  const [tracking, setTracking] = useState(order.tracking_number ?? "");
+  const [shipBusy, setShipBusy] = useState(false);
   const refresh = () => qc.invalidateQueries({ queryKey: ["admin"] });
 
   async function changeStatus(next: OrderStatus) {
@@ -37,16 +43,24 @@ function Detail({ order }: { order: OrderWithItems }) {
     toast.success(`Status: ${STATUS_LABEL[next]}`);
     refresh();
   }
+  async function saveShipping() {
+    setShipBusy(true);
+    const { error } = await supabase.from("orders").update({ courier: courier.trim(), tracking_number: tracking.trim() }).eq("id", order.id);
+    setShipBusy(false);
+    if (error) { toast.error(error.message); return; }
+    toast.success("Shipping details saved");
+    refresh();
+  }
   async function saveNote() {
     setBusy(true);
     const { error } = await supabase.from("orders").update({ admin_note: note.trim() }).eq("id", order.id);
     setBusy(false);
     if (error) { toast.error(error.message); return; }
-    toast.success("Note save ho gaya");
+    toast.success("Note saved");
     refresh();
   }
 
-  const wa = `https://wa.me/${whatsappDigits(order.phone)}?text=${encodeURIComponent(`Assalam o Alaikum ${order.customer_name}! R.Z Shoes se aap ka order ${order.order_number} (${rs(order.total)}) hai. Kya hum confirm kar dein?`)}`;
+  const wa = waUrl(toDigits(order.phone), `Assalam-o-Alaikum ${order.customer_name}! This is R.Z Shoes about your order ${order.order_number} (${rs(order.total)}). Shall we confirm it for you?`);
 
   return (
     <div>
@@ -95,10 +109,24 @@ function Detail({ order }: { order: OrderWithItems }) {
             </div>
           </section>
           <section className="border border-border bg-card p-4">
+            <h2 className="text-lg text-primary">Shipping</h2>
+            <p className="text-xs text-muted-foreground">Customers see this on their order page.</p>
+            <div className="mt-3 grid gap-3">
+              <Input list="couriers" placeholder="Courier (e.g. TCS, Leopards)" maxLength={60} value={courier} onChange={(e) => setCourier(e.target.value)} />
+              <datalist id="couriers">{["TCS", "Leopards", "M&P", "Trax", "PostEx", "Pakistan Post"].map((c) => <option key={c} value={c} />)}</datalist>
+              <Input placeholder="Tracking number" maxLength={60} value={tracking} onChange={(e) => setTracking(e.target.value)} />
+            </div>
+            <Button className="mt-3" size="sm" disabled={shipBusy || (courier.trim() === (order.courier ?? "") && tracking.trim() === (order.tracking_number ?? ""))} onClick={saveShipping}>{shipBusy ? "Saving…" : "Save shipping"}</Button>
+          </section>
+          <section className="border border-border bg-card p-4">
+            <h2 className="text-lg text-primary">Timeline</h2>
+            <div className="mt-4"><OrderTimeline status={status} history={order.order_status_history} /></div>
+          </section>
+          <section className="border border-border bg-card p-4">
             <h2 className="text-lg text-primary">Internal note</h2>
-            <p className="text-xs text-muted-foreground">Sirf admin ko nazar aata hai.</p>
+            <p className="text-xs text-muted-foreground">Only admins can see this.</p>
             <Textarea className="mt-3" rows={4} maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} />
-            <Button className="mt-3" size="sm" disabled={busy || note.trim() === order.admin_note} onClick={saveNote}>{busy ? "Saving…" : "Save note"}</Button>
+            <Button className="mt-3" size="sm" disabled={busy || note.trim() === (order.admin_note ?? "")} onClick={saveNote}>{busy ? "Saving…" : "Save note"}</Button>
           </section>
         </div>
       </div>

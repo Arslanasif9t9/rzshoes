@@ -1,18 +1,61 @@
-import { queryOptions } from "@tanstack/react-query";
+import { getRouteApi } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
+import { whatsappNumber } from "@/lib/catalog";
 
-export type DeliverySettings = { delivery_fee: number; free_delivery_threshold: number | null };
-export const DEFAULT_DELIVERY: DeliverySettings = { delivery_fee: 250, free_delivery_threshold: 5000 };
+/** Admin-editable store settings (single row, table `store_settings`). Loaded once by the root route. */
+export type StoreSettings = {
+  delivery_fee: number;
+  free_delivery_threshold: number | null;
+  /** Phone + WhatsApp number in international digits, e.g. 923700180095. */
+  contact_number: string;
+  contact_email: string;
+  store_address: string;
+};
 
-export const deliverySettingsQuery = queryOptions({
-  queryKey: ["store-settings", "delivery"],
-  queryFn: async (): Promise<DeliverySettings> => {
-    const { data, error } = await supabase.from("store_settings").select("delivery_fee, free_delivery_threshold").eq("id", 1).maybeSingle();
-    if (error) throw error;
-    return data ?? DEFAULT_DELIVERY;
-  },
-});
+export const DEFAULT_STORE: StoreSettings = {
+  delivery_fee: 250,
+  free_delivery_threshold: 5000,
+  contact_number: whatsappNumber,
+  contact_email: "rzshoes.pk@gmail.com",
+  store_address: "R.Z Shoes, Khajoor Wali Gali, Narowal, Punjab, Pakistan",
+};
 
-export function deliveryFeeFor(subtotal: number, s: DeliverySettings) {
+/** Never throws: if the database is unreachable the site falls back to the defaults. */
+export async function fetchStoreSettings(): Promise<StoreSettings> {
+  try {
+    const { data, error } = await supabase
+      .from("store_settings")
+      .select("delivery_fee, free_delivery_threshold, contact_number, contact_email, store_address")
+      .eq("id", 1)
+      .maybeSingle();
+    return error || !data ? DEFAULT_STORE : data;
+  } catch {
+    return DEFAULT_STORE;
+  }
+}
+
+const rootApi = getRouteApi("__root__");
+/** Store settings from the root route loader (available on every page, including server render). */
+export function useStore(): StoreSettings {
+  return rootApi.useLoaderData().store;
+}
+
+export function deliveryFeeFor(subtotal: number, s: Pick<StoreSettings, "delivery_fee" | "free_delivery_threshold">) {
   return s.free_delivery_threshold != null && subtotal >= s.free_delivery_threshold ? 0 : s.delivery_fee;
 }
+
+/** Pakistani number in any common form (0300…, +92 300…, 92300…) -> international digits. */
+export function toDigits(input: string) {
+  const d = input.replace(/\D/g, "");
+  if (d.startsWith("92")) return d;
+  if (d.startsWith("0")) return `92${d.slice(1)}`;
+  if (/^3\d{9}$/.test(d)) return `92${d}`;
+  return d;
+}
+/** 923700180095 -> +92-370-0180095 */
+export function formatPhone(digits: string) {
+  const m = digits.match(/^92(\d{3})(\d{7})$/);
+  return m ? `+92-${m[1]}-${m[2]}` : `+${digits}`;
+}
+export const telHref = (digits: string) => `tel:+${digits}`;
+export const waUrl = (digits: string, text?: string) => `https://wa.me/${digits}${text ? `?text=${encodeURIComponent(text)}` : ""}`;

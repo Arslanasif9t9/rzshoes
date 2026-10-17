@@ -100,6 +100,7 @@ export type Database = {
           address: string
           admin_note: string
           city: string
+          courier: string
           created_at: string
           customer_name: string
           delivery_fee: number
@@ -111,12 +112,15 @@ export type Database = {
           status: Database["public"]["Enums"]["order_status"]
           subtotal: number
           total: number
+          tracking_number: string
           updated_at: string
+          user_id: string | null
         }
         Insert: {
           address: string
           admin_note?: string
           city: string
+          courier?: string
           created_at?: string
           customer_name: string
           delivery_fee?: number
@@ -128,12 +132,15 @@ export type Database = {
           status?: Database["public"]["Enums"]["order_status"]
           subtotal: number
           total: number
+          tracking_number?: string
           updated_at?: string
+          user_id?: string | null
         }
         Update: {
           address?: string
           admin_note?: string
           city?: string
+          courier?: string
           created_at?: string
           customer_name?: string
           delivery_fee?: number
@@ -145,8 +152,30 @@ export type Database = {
           status?: Database["public"]["Enums"]["order_status"]
           subtotal?: number
           total?: number
+          tracking_number?: string
           updated_at?: string
+          user_id?: string | null
         }
+        Relationships: []
+      }
+      order_status_history: {
+        Row: { created_at: string; id: string; order_id: string; status: Database["public"]["Enums"]["order_status"] }
+        Insert: { created_at?: string; id?: string; order_id: string; status: Database["public"]["Enums"]["order_status"] }
+        Update: { created_at?: string; id?: string; order_id?: string; status?: Database["public"]["Enums"]["order_status"] }
+        Relationships: [
+          {
+            foreignKeyName: "order_status_history_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      profiles: {
+        Row: { address: string; city: string; full_name: string; phone: string; updated_at: string; user_id: string }
+        Insert: { address?: string; city?: string; full_name?: string; phone?: string; updated_at?: string; user_id: string }
+        Update: { address?: string; city?: string; full_name?: string; phone?: string; updated_at?: string; user_id?: string }
         Relationships: []
       }
       product_images: {
@@ -263,21 +292,30 @@ export type Database = {
       }
       store_settings: {
         Row: {
+          contact_email: string
+          contact_number: string
           delivery_fee: number
           free_delivery_threshold: number | null
           id: number
+          store_address: string
           updated_at: string
         }
         Insert: {
+          contact_email?: string
+          contact_number?: string
           delivery_fee?: number
           free_delivery_threshold?: number | null
           id?: number
+          store_address?: string
           updated_at?: string
         }
         Update: {
+          contact_email?: string
+          contact_number?: string
           delivery_fee?: number
           free_delivery_threshold?: number | null
           id?: number
+          store_address?: string
           updated_at?: string
         }
         Relationships: []
@@ -316,6 +354,7 @@ export type Database = {
         Returns: boolean
       }
       place_order: { Args: { _customer: Json; _items: Json }; Returns: string }
+      track_order: { Args: { _number: string; _phone: string }; Returns: Json }
     }
     Enums: {
       app_role: "admin" | "user"

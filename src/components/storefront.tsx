@@ -1,7 +1,8 @@
 import { Link } from "@tanstack/react-router";
 import { Heart, MapPin, Menu, Search, ShoppingBag, UserRound, X, Instagram, Facebook, Music2, MessageCircle } from "lucide-react";
 import { useState, type ReactNode } from "react";
-import { productWhatsAppUrl, whatsappNumber, type Product } from "@/lib/catalog";
+import type { Product } from "@/lib/catalog";
+import { formatPhone, telHref, useStore, waUrl } from "@/lib/store-settings";
 import { cartCount, useCart } from "@/lib/cart";
 
 import { Button } from "@/components/ui/button";
@@ -24,12 +25,13 @@ function CartLink() {
 
 export function Header() {
   const [open, setOpen] = useState(false);
+  const store = useStore();
   return <>
     <div className="border-b border-border bg-card text-[.62rem] text-muted-foreground">
       <div className="section-shell grid min-h-9 grid-cols-[minmax(0,1fr)_auto] items-center gap-3 md:grid-cols-3">
-        <span className="truncate"><MapPin className="mr-1 inline size-3 text-primary" /> R.Z Shoes, Khajoor Wali Gali, Narowal</span>
+        <span className="truncate"><MapPin className="mr-1 inline size-3 text-primary" /> {store.store_address}</span>
         <span className="hidden text-center md:block">🚚 CASH ON DELIVERY ALL OVER PAKISTAN</span>
-        <a className="shrink-0 text-right" href="tel:+923700180095">Customer Support: <b className="text-foreground">+92-370-01800-95</b></a>
+        <a className="shrink-0 text-right" href={telHref(store.contact_number)}>Customer Support: <b className="text-foreground">{formatPhone(store.contact_number)}</b></a>
       </div>
     </div>
     <header className="sticky top-0 z-40 border-b border-border bg-background/95 backdrop-blur">
@@ -39,7 +41,9 @@ export function Header() {
           {nav.map(([label, to]) => <Link key={to} to={to} activeOptions={{ exact: to === "/" }} className="text-[.68rem] font-semibold text-muted-foreground transition-colors hover:text-primary" activeProps={{ className: "text-primary" }}>{label}</Link>)}
         </nav>
         <div className="flex items-center justify-end gap-1 sm:gap-3">
-          {[Search, UserRound, Heart].map((Icon, i) => <Button key={i} variant="ghost" size="icon" className="text-foreground hover:text-primary" title={["Search", "Account", "Wishlist"][i]} aria-label={["Search", "Account", "Wishlist"][i]}><Icon className="size-[18px]" /></Button>)}
+          <Button variant="ghost" size="icon" className="text-foreground hover:text-primary" title="Search" aria-label="Search"><Search className="size-[18px]" /></Button>
+          <Button asChild variant="ghost" size="icon" className="text-foreground hover:text-primary" title="My account" aria-label="My account"><Link to="/account"><UserRound className="size-[18px]" /></Link></Button>
+          <Button variant="ghost" size="icon" className="text-foreground hover:text-primary" title="Wishlist" aria-label="Wishlist"><Heart className="size-[18px]" /></Button>
           <CartLink />
           <Button variant="ghost" size="icon" onClick={() => setOpen(!open)} className="lg:hidden" aria-label="Toggle menu" aria-expanded={open}>{open ? <X /> : <Menu />}</Button>
         </div>
@@ -65,7 +69,7 @@ export function ProductCard({ product }: { product: Product }) {
       <h3 className="mt-1 truncate text-base text-foreground"><Link to="/product/$slug" params={{ slug: product.slug }} className="hover:text-primary">{product.name}</Link></h3>
       <div className="mt-1 flex justify-center gap-2 text-sm"><strong>Rs. {product.price.toLocaleString("en-PK")}</strong>{product.oldPrice && <s className="text-muted-foreground">Rs. {product.oldPrice.toLocaleString("en-PK")}</s>}</div>
       <div className="my-2 text-xs text-primary">★★★★★</div>
-      <a href={productWhatsAppUrl(product)} target="_blank" rel="noreferrer" className="flex min-h-9 items-center justify-center gap-2 border border-primary px-2 text-[.62rem] font-bold text-primary transition-colors hover:bg-primary hover:text-primary-foreground"><MessageCircle className="size-3.5" /> ORDER ON WHATSAPP</a>
+      <Link to="/product/$slug" params={{ slug: product.slug }} className="flex min-h-9 items-center justify-center gap-2 border border-primary px-2 text-[.62rem] font-bold text-primary transition-colors hover:bg-primary hover:text-primary-foreground"><ShoppingBag className="size-3.5" /> ORDER NOW</Link>
     </div>
   </article>;
 }
@@ -75,12 +79,13 @@ export function ProductGrid({ items }: { items: Product[] }) {
 }
 
 export function Footer() {
+  const store = useStore();
   return <footer className="border-t border-border bg-card pt-10">
     <div className="section-shell grid gap-8 pb-9 sm:grid-cols-2 lg:grid-cols-[1.2fr_1fr_1fr_1.35fr]">
-      <div><Logo /><p className="mt-5 text-xs leading-6 text-muted-foreground">Pakistan ki No. 1 ladies footwear store. Style, comfort aur quality ka perfect combination.</p><div className="mt-4 flex gap-3">{[Facebook, Instagram, Music2, MessageCircle].map((Icon, i) => <span key={i} className="grid size-8 place-items-center rounded-full border border-border"><Icon className="size-3.5" /></span>)}</div></div>
+      <div><Logo /><p className="mt-5 text-xs leading-6 text-muted-foreground">Pakistan's No. 1 ladies footwear store. A perfect combination of style, comfort and quality.</p><div className="mt-4 flex gap-3">{[Facebook, Instagram, Music2, MessageCircle].map((Icon, i) => <span key={i} className="grid size-8 place-items-center rounded-full border border-border"><Icon className="size-3.5" /></span>)}</div></div>
       <FooterLinks title="QUICK LINKS" links={nav.slice(0, 6)} />
-      <FooterLinks title="CUSTOMER SERVICE" links={[["Return & Exchange", "/policies/returns"], ["Shipping Policy", "/policies/shipping"], ["Privacy Policy", "/policies/privacy"], ["Terms & Conditions", "/terms"], ["Contact Us", "/contact"]] as const} />
-      <div><h3 className="mb-4 text-sm text-primary">HELP & SUPPORT</h3><div className="space-y-3 text-xs text-muted-foreground"><a className="block" href="tel:+923700180095">+92-370-01800-95</a><a className="block" href="mailto:rzshoes.pk@gmail.com">rzshoes.pk@gmail.com</a><p>Mon – Sun / 10AM – 10PM</p><p>R.Z Shoes, Khajoor Wali Gali, Narowal, Punjab, Pakistan</p></div></div>
+      <FooterLinks title="CUSTOMER SERVICE" links={[["Track Your Order", "/track"], ["My Account", "/account"], ["Return & Exchange", "/policies/returns"], ["Shipping Policy", "/policies/shipping"], ["Privacy Policy", "/policies/privacy"], ["Terms & Conditions", "/terms"], ["Contact Us", "/contact"]] as const} />
+      <div><h3 className="mb-4 text-sm text-primary">HELP & SUPPORT</h3><div className="space-y-3 text-xs text-muted-foreground"><a className="block" href={telHref(store.contact_number)}>{formatPhone(store.contact_number)}</a><a className="block" href={`mailto:${store.contact_email}`}>{store.contact_email}</a><p>Mon – Sun / 10AM – 10PM</p><p>{store.store_address}</p></div></div>
     </div>
     <div className="border-t border-border py-4 text-center text-[.62rem] text-muted-foreground">© 2026 R.Z Shoes. All Rights Reserved. <br /><span className="mt-2 block">Developed by <a href="https://arslanasif9t9.github.io/portfolio--/" target="_blank" rel="noreferrer" className="text-primary hover:underline font-semibold">Arslanasif9t9</a></span></div>
   </footer>;
@@ -91,7 +96,8 @@ function FooterLinks({ title, links }: { title: string; links: ReadonlyArray<rea
 }
 
 export function SiteLayout({ children }: { children: ReactNode }) {
-  return <><Header /><main>{children}</main><Footer /><a href={`https://wa.me/${whatsappNumber}`} target="_blank" rel="noreferrer" aria-label="Chat on WhatsApp" className="fixed bottom-5 right-5 z-50 grid size-14 place-items-center rounded-full bg-success text-success-foreground shadow-2xl"><MessageCircle /></a></>;
+  const store = useStore();
+  return <><Header /><main>{children}</main><Footer /><a href={waUrl(store.contact_number)} target="_blank" rel="noreferrer" aria-label="Chat on WhatsApp" className="fixed bottom-5 right-5 z-50 grid size-14 place-items-center rounded-full bg-success text-success-foreground shadow-2xl"><MessageCircle /></a></>;
 }
 
 export function PageIntro({ eyebrow, title, copy }: { eyebrow: string; title: string; copy: string }) {

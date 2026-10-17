@@ -31,15 +31,16 @@ export const categories = [
   { name: "Sale", image: redHeel },
 ];
 
+/** Fallback only. The live number is edited by the admin (Settings) and read through useStore(). */
 export const whatsappNumber = "923700180095";
 
 /**
  * WhatsApp link with a prepared order message: product name, product ID (SKU) and
  * price, plus (when given) the customer's chosen size and the product page link.
  */
-export function productWhatsAppUrl(product: Product, options: { size?: string; link?: string } = {}) {
+export function productWhatsAppUrl(product: Product, options: { size?: string; link?: string; number?: string } = {}) {
   const lines = [`Assalam-o-Alaikum, I want to order ${product.name} (${product.id}) for Rs. ${product.price.toLocaleString("en-PK")}.`];
   if (options.size) lines.push(`Preferred size: EU ${options.size}. Please confirm availability.`);
   if (options.link) lines.push(`Product link: ${options.link}`);
-  return `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(lines.join("\n"))}`;
+  return `https://wa.me/${options.number ?? whatsappNumber}?text=${encodeURIComponent(lines.join("\n"))}`;
 }

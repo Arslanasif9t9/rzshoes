@@ -4,10 +4,10 @@ import { Swiper, SwiperSlide } from 'swiper/react';
 import { A11y, Autoplay, EffectFade, Keyboard } from 'swiper/modules';
 import type { Swiper as SwiperInstance } from 'swiper';
 import { useRef, useState, type ReactNode } from 'react';
-import { ArrowLeft, ArrowRight, MessageCircle, Pause, Play } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Pause, Play } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ProductCard } from '@/components/storefront';
-import { categories, whatsappNumber, type Product } from '@/lib/catalog';
+import { categories, type Product } from '@/lib/catalog';
 import blackHero from '@/assets/rz-hero.jpg';
 import goldHero from '@/assets/rz-hero-gold.jpg';
 import { HeroPhoto } from '@/components/hero-photo';
@@ -37,10 +37,10 @@ export function StoreHero() {
             <p className="mb-3 font-display text-2xl text-foreground">R.Z Shoes</p>
             <h1 className="hero-title">{slide.line}<br /><span className="text-primary">{slide.accent}</span></h1>
             <p className="mt-4 font-display text-2xl italic md:text-4xl">{slide.copy}</p>
-            <p className="mx-auto mt-5 max-w-[355px] text-sm leading-6 text-foreground/75 md:mx-0">Pakistan ki latest ladies heels, sandals aur stylish footwear. Behtareen quality, affordable prices aur fast delivery.</p>
+            <p className="mx-auto mt-5 max-w-[355px] text-sm leading-6 text-foreground/75 md:mx-0">Pakistan's latest ladies heels, sandals and stylish footwear. Great quality, affordable prices and fast delivery.</p>
             <div className="mt-7 flex flex-wrap justify-center gap-3 md:justify-start">
               <Button asChild className="h-11 rounded-none px-6 text-xs"><Link to="/shop">SHOP NOW <ArrowRight /></Link></Button>
-              <Button asChild variant="outline" className="h-11 rounded-none border-primary bg-background/30 px-5 text-xs"><a href={`https://wa.me/${whatsappNumber}`} target="_blank" rel="noreferrer">ORDER ON WHATSAPP <MessageCircle /></a></Button>
+              <Button asChild variant="outline" className="h-11 rounded-none border-primary bg-background/30 px-5 text-xs"><Link to="/track">TRACK YOUR ORDER</Link></Button>
             </div>
           </motion.div>
         </div>

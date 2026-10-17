@@ -14,6 +14,7 @@ import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { supabase } from "@/integrations/supabase/client";
 import { Toaster } from "@/components/ui/sonner";
+import { fetchStoreSettings } from "@/lib/store-settings";
 
 function NotFoundComponent() {
   return (
@@ -76,6 +77,9 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
 }
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
+  // Store contact + delivery settings, shared by every page (edited by the admin in Settings).
+  loader: async () => ({ store: await fetchStoreSettings() }),
+  staleTime: 30_000,
   head: () => ({
     meta: [
       { charSet: "utf-8" },
