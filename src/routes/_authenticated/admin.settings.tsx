@@ -130,6 +130,38 @@ function SiteForm() {
   );
 }
 
+function ChatForm() {
+  const store = useStore();
+  const router = useRouter();
+  const [on, setOn] = useState(store.chat_enabled);
+  const [greeting, setGreeting] = useState(store.chat_greeting);
+  const [away, setAway] = useState(store.chat_away_message);
+  const [quick, setQuick] = useState(store.chat_quick_replies);
+  const [busy, setBusy] = useState(false);
+
+  async function save(e: FormEvent) {
+    e.preventDefault();
+    if (!greeting.trim() || !away.trim()) { toast.error("Please fill the greeting and the away message."); return; }
+    setBusy(true);
+    const lines = quick.split("\n").map((l) => l.trim()).filter(Boolean).slice(0, 10).join("\n");
+    const { error } = await supabase.from("store_settings").update({ chat_enabled: on, chat_greeting: greeting.trim(), chat_away_message: away.trim(), chat_quick_replies: lines }).eq("id", 1);
+    setBusy(false);
+    if (error) { toast.error(error.message); return; }
+    toast.success("Saved. The website now shows the changes.");
+    router.invalidate();
+  }
+
+  return (
+    <form onSubmit={save} className="grid max-w-md gap-4">
+      <div className="flex items-center justify-between"><Label htmlFor="chat-on">Show the chat button on the website</Label><Switch id="chat-on" checked={on} onCheckedChange={setOn} aria-label="Chat on" /></div>
+      <div className="space-y-2"><Label htmlFor="chat-g">Greeting (first message customers see)</Label><Input id="chat-g" maxLength={200} value={greeting} onChange={(e) => setGreeting(e.target.value)} /></div>
+      <div className="space-y-2"><Label htmlFor="chat-a">Message shown while the team has not replied yet</Label><Textarea id="chat-a" rows={3} maxLength={300} value={away} onChange={(e) => setAway(e.target.value)} /><p className="text-xs text-muted-foreground">Good place to write your reply time or working hours.</p></div>
+      <div className="space-y-2"><Label htmlFor="chat-q">Quick replies (one per line, up to 10)</Label><Textarea id="chat-q" rows={6} value={quick} onChange={(e) => setQuick(e.target.value)} /><p className="text-xs text-muted-foreground">You pick these with one tap when answering in Admin → Support.</p></div>
+      <Button type="submit" disabled={busy} className="w-fit">{busy ? "Saving…" : "Save"}</Button>
+    </form>
+  );
+}
+
 function PasswordForm() {
   const [pw, setPw] = useState("");
   const [pw2, setPw2] = useState("");
@@ -187,6 +219,7 @@ function SettingsPage() {
         <Section title="Store contact" hint="Shown across the website: header, footer, contact page, WhatsApp buttons and call links."><ContactForm /></Section>
         <Section title="Delivery" hint="These charges are applied to every customer order."><DeliveryForm /></Section>
         <Section title="Website extras" hint="Delivery time, announcement bar and social media links."><SiteForm /></Section>
+        <Section title="Support chat" hint="Turn the customer chat on or off and edit its texts. Answer chats in Admin → Support."><ChatForm /></Section>
         <Section title="Change password"><PasswordForm /></Section>
         <Section title="Change email" hint="A confirmation link is sent to the new email address."><EmailForm /></Section>
       </div>

@@ -25,6 +25,7 @@ const tabs = [
   { to: "/account/orders", label: "My Orders", exact: false },
   { to: "/account/profile", label: "Profile", exact: false },
   { to: "/account/rewards", label: "Rewards", exact: false },
+  { to: "/account/support", label: "Support", exact: false },
 ] as const;
 
 function AccountLayout() {

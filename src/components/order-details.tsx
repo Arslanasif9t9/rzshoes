@@ -1,6 +1,9 @@
+import { MessageSquare } from "lucide-react";
 import { OrderTimeline } from "@/components/order-timeline";
 import { orderDate, rs, STATUS_CLASS, STATUS_LABEL, type OrderStatus, type OrderWithItems } from "@/lib/admin-orders";
 import { PLACEHOLDER_IMAGE } from "@/lib/products";
+import { useStore } from "@/lib/store-settings";
+import { openChat } from "@/lib/support";
 
 /** One shape for both the signed-in account page and the guest /track page. */
 export type TrackedOrder = {
@@ -33,6 +36,7 @@ export function OrderHeader({ order }: { order: TrackedOrder }) {
 }
 
 export function OrderDetails({ order }: { order: TrackedOrder }) {
+  const store = useStore();
   return (
     <div className="grid gap-6 md:grid-cols-2">
       <div>
@@ -68,6 +72,7 @@ export function OrderDetails({ order }: { order: TrackedOrder }) {
           <div className="flex justify-between"><dt className="text-muted-foreground">Delivery</dt><dd>{order.delivery_fee === 0 ? "Free" : rs(order.delivery_fee)}</dd></div>
           <div className="flex justify-between text-base"><dt>Total (cash on delivery)</dt><dd className="font-medium text-primary">{rs(order.total)}</dd></div>
         </dl>
+        {store.chat_enabled && <button type="button" onClick={() => openChat({ topic: "My order", orderNumber: order.order_number })} className="mt-4 inline-flex items-center gap-2 border border-primary px-3 py-2 text-xs font-semibold text-primary hover:bg-primary hover:text-primary-foreground"><MessageSquare className="size-4" /> Need help with this order? Chat with us</button>}
       </div>
     </div>
   );

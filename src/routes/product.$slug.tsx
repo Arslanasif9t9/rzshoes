@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { ArrowLeft, Check, Pause, Play, ShoppingBag, Truck } from 'lucide-react';
 import { addProductToBag } from '@/lib/bag-ui';
 import { WishlistButton } from '@/components/wishlist-button';
+import { openChat } from '@/lib/support';
 import { useStore } from '@/lib/store-settings';
 import { productWhatsAppUrl } from '@/lib/catalog';
 import { fetchProducts, lookupProduct, productPath } from '@/lib/products';
@@ -69,7 +70,7 @@ function ProductDetail() {
         <Button className="mt-6 h-12 w-full rounded-none text-xs" disabled={soldOut} onClick={(e) => addBag(e.currentTarget)}><ShoppingBag /> {soldOut ? 'SOLD OUT' : 'ADD TO BAG'}</Button>
         <Button variant="outline" className="mt-3 h-12 w-full rounded-none text-xs" disabled={soldOut} onClick={(e) => addBag(e.currentTarget, true)}>BUY NOW</Button>
         <div className="mt-3 flex justify-center"><span className="inline-flex items-center gap-2 text-xs text-muted-foreground"><WishlistButton sku={product.id} name={product.name} className="border border-border" /> Save to wishlist</span></div>
-        <p className="mt-4 text-center text-xs text-muted-foreground">Questions about this pair? <a href={enquiry} target="_blank" rel="noreferrer" className="text-primary underline">Chat with us on WhatsApp</a></p>
+        <p className="mt-4 text-center text-xs text-muted-foreground">Questions about this pair? {store.chat_enabled && <><button type="button" onClick={() => openChat({ topic: "Product question", productSku: product.id, productName: product.name })} className="text-primary underline">Chat with us</button> or </>}<a href={enquiry} target="_blank" rel="noreferrer" className="text-primary underline">WhatsApp</a></p>
         <div className="mt-5 flex flex-wrap gap-5 text-xs text-muted-foreground"><span className="flex items-center gap-2"><Truck className="size-4 text-primary" /> Delivery across Pakistan{store.delivery_estimate ? ` · ${store.delivery_estimate}` : ''}</span><span className="flex items-center gap-2"><Check className="size-4 text-primary" /> Cash on delivery</span></div>
         <dl className="mt-8 grid grid-cols-2 gap-4 border-t border-border pt-6 text-sm"><div><dt className="text-xs text-muted-foreground">Collection</dt><dd className="mt-2">{product.category}</dd></div>{product.id && <div><dt className="text-xs text-muted-foreground">Style reference</dt><dd className="mt-2">{product.id}</dd></div>}</dl>
       </Reveal>

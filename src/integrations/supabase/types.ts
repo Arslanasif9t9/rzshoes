@@ -307,6 +307,10 @@ export type Database = {
         Row: {
           announcement_enabled: boolean
           announcement_text: string
+          chat_away_message: string
+          chat_enabled: boolean
+          chat_greeting: string
+          chat_quick_replies: string
           contact_email: string
           contact_number: string
           delivery_estimate: string
@@ -322,6 +326,10 @@ export type Database = {
         Insert: {
           announcement_enabled?: boolean
           announcement_text?: string
+          chat_away_message?: string
+          chat_enabled?: boolean
+          chat_greeting?: string
+          chat_quick_replies?: string
           contact_email?: string
           contact_number?: string
           delivery_estimate?: string
@@ -337,6 +345,10 @@ export type Database = {
         Update: {
           announcement_enabled?: boolean
           announcement_text?: string
+          chat_away_message?: string
+          chat_enabled?: boolean
+          chat_greeting?: string
+          chat_quick_replies?: string
           contact_email?: string
           contact_number?: string
           delivery_estimate?: string
@@ -389,6 +401,20 @@ export type Database = {
         Update: { code?: string; created_at?: string; id?: string; order_id?: string; referrer_user_id?: string; status?: string }
         Relationships: []
       }
+      support_chats: {
+        Row: { admin_read_at: string | null; created_at: string; customer_name: string; customer_read_at: string | null; id: string; last_message_at: string; last_sender: string; order_number: string; phone: string; phone_digits: string | null; product_name: string; product_sku: string; status: string; token: string; topic: string; unread_admin: number; unread_customer: number; user_id: string | null }
+        Insert: { admin_read_at?: string | null; created_at?: string; customer_name: string; customer_read_at?: string | null; id?: string; last_message_at?: string; last_sender?: string; order_number?: string; phone: string; product_name?: string; product_sku?: string; status?: string; token?: string; topic?: string; unread_admin?: number; unread_customer?: number; user_id?: string | null }
+        Update: { admin_read_at?: string | null; created_at?: string; customer_name?: string; customer_read_at?: string | null; id?: string; last_message_at?: string; last_sender?: string; order_number?: string; phone?: string; product_name?: string; product_sku?: string; status?: string; token?: string; topic?: string; unread_admin?: number; unread_customer?: number; user_id?: string | null }
+        Relationships: []
+      }
+      support_messages: {
+        Row: { body: string; chat_id: string; created_at: string; id: string; image_path: string; sender: string }
+        Insert: { body?: string; chat_id: string; created_at?: string; id?: string; image_path?: string; sender: string }
+        Update: { body?: string; chat_id?: string; created_at?: string; id?: string; image_path?: string; sender?: string }
+        Relationships: [
+          { foreignKeyName: "support_messages_chat_id_fkey"; columns: ["chat_id"]; isOneToOne: false; referencedRelation: "support_chats"; referencedColumns: ["id"] },
+        ]
+      }
       wishlist: {
         Row: { created_at: string; sku: string; user_id: string }
         Insert: { created_at?: string; sku: string; user_id: string }
@@ -433,6 +459,9 @@ export type Database = {
       my_referral_code: { Args: Record<PropertyKey, never>; Returns: string }
       claim_order: { Args: { _number: string; _phone: string }; Returns: boolean }
       cancel_order: { Args: { _number: string; _phone?: string | null }; Returns: boolean }
+      support_start: { Args: { _name: string; _phone: string; _body: string; _topic?: string; _product_sku?: string; _product_name?: string; _order_number?: string; _image?: string }; Returns: Json }
+      support_send: { Args: { _chat: string; _token: string | null; _body: string; _image?: string }; Returns: undefined }
+      support_get: { Args: { _chat: string; _token: string | null; _mark?: boolean }; Returns: Json }
       track_order: { Args: { _number: string; _phone: string }; Returns: Json }
     }
     Enums: {

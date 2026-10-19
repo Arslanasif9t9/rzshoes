@@ -1,7 +1,7 @@
 import { PGlite } from "@electric-sql/pglite";
 import { readFileSync } from "node:fs";
 
-// Checks migrations 0000-0005 on a real Postgres engine (PGlite) with stand-ins for Supabase auth/roles/products,
+// Checks migrations 0000-0006 on a real Postgres engine (PGlite) with stand-ins for Supabase auth/roles/products,
 // then tests the security rules (RLS), place_order, track_order, the status-history trigger and the backfill.
 // Run from the repo root:  npm i --no-save @electric-sql/pglite  &&  node docs/database/verify.mjs
 // Update this script whenever a new migration is added. It does not touch the real database.
@@ -42,11 +42,11 @@ const ADMIN = "11111111-1111-4111-8111-111111111111", BUYER = "22222222-2222-422
 for (const f of ["0000_orders.sql", "0001_store_settings.sql"]) await db.exec(readFileSync(MIG + f, "utf8"));
 // an order that exists BEFORE tracking migration (tests the backfill)
 await db.exec(`insert into orders(customer_name,phone,city,address,subtotal,total,status) values ('Old Buyer','0300 1112223','Narowal','Old street 1',1000,1250,'confirmed')`);
-for (const f of ["0002_store_contact.sql", "0003_customer_accounts.sql", "0004_order_tracking.sql", "0005_growth.sql"]) {
+for (const f of ["0002_store_contact.sql", "0003_customer_accounts.sql", "0004_order_tracking.sql", "0005_growth.sql", "0006_support_chat.sql"]) {
   try { await db.exec(readFileSync(MIG + f, "utf8")); check(true, `${f} runs without errors`); }
   catch (e) { check(false, `${f}: ${e.message}`); }
 }
-for (const f of ["0002_store_contact.sql", "0003_customer_accounts.sql", "0004_order_tracking.sql", "0005_growth.sql"]) {
+for (const f of ["0002_store_contact.sql", "0003_customer_accounts.sql", "0004_order_tracking.sql", "0005_growth.sql", "0006_support_chat.sql"]) {
   try { await db.exec(readFileSync(MIG + f, "utf8")); check(true, `${f} can be run a second time without errors`); }
   catch (e) { check(false, `${f} (second run): ${e.message}`); }
 }
@@ -346,19 +346,67 @@ check((await tryq("update loyalty_tiers set reward_value = 6 where name = 'Gold'
 await as(null);
 check((await db.query("select phone_digits from orders where order_number='RZ1002'")).rows[0].phone_digits === "3007654321", "phone_digits is the last 10 digits");
 
-// The single paste-in file (docs/database/run_0002_to_0005.sql) on a fresh database, run twice.
+// ---------------- 0006: support chat ----------------
+const asSuper = async (sql, p) => { await as(null); const r = await db.query(sql, p); await as("anon"); return r; };
+await as("anon");
+const IMG = "11111111-1111-1111-1111-111111111111/22222222-2222-2222-2222-222222222222.jpg";
+const st = (await db.query("select support_start('Sara','0301 5551234','Is this in size 38?','Product question','RZ-101','Crystal Party Heel','',$1) r", [IMG])).rows[0].r;
+check(st.chat_id && st.token, "guest can start a chat");
+const chatId = st.chat_id, tok = st.token;
+check((await tryq("select support_start('S','0301 5551234','hi')")).e, "short name refused");
+check((await tryq("select support_start('Sara','123','hi')")).e, "bad phone refused");
+check((await tryq("select support_start('Sara','0301 5551234','')")).e, "empty message refused");
+check((await tryq("select support_start('Sara','0301 5551234','x','','','','','../bad.jpg')")).e, "bad image path refused");
+check((await tryq("select * from support_chats")).e || (await tryq("select * from support_chats")).r?.rows.length === 0, "anon cannot read chats table");
+let chatG = (await db.query("select support_get($1,$2,false) r", [chatId, tok])).rows[0].r;
+check(chatG.messages.length === 1 && chatG.messages[0].image_path === IMG && chatG.product_name === "Crystal Party Heel", "guest reads own chat with context + photo");
+check((await db.query("select support_get($1,gen_random_uuid(),false) r", [chatId])).rows[0].r === null, "wrong token gets nothing");
+check((await tryq("select support_send($1, gen_random_uuid(), 'hi')", [chatId])).e, "wrong token cannot send");
+await db.query("select support_send($1,$2,'Hello?')", [chatId, tok]);
+check((await asSuper("select unread_admin from support_chats where id=$1", [chatId])).rows[0].unread_admin === 2, "customer messages add to admin unread");
+for (let i = 0; i < 8; i++) await db.query("select support_send($1,$2,'spam')", [chatId, tok]);
+check((await tryq("select support_send($1,$2,'one more')", [chatId, tok])).e, "message rate limit (10 per minute)");
+await as("authenticated", ADMIN);
+check((await tryq("select count(*)::int c from support_chats")).r.rows[0].c >= 1, "admin sees chats");
+check((await tryq("insert into support_messages(chat_id,sender,body) values ($1,'admin','We have 38 in stock') returning id", [chatId])).r?.rows.length === 1, "admin can reply");
+check((await tryq("insert into support_messages(chat_id,sender,body) values ($1,'customer','fake') returning id", [chatId])).e, "admin cannot post as customer");
+check((await tryq("update support_chats set unread_admin = 0, admin_read_at = now(), status = 'closed' where id = $1 returning id", [chatId])).r?.rows.length === 1, "admin can mark read and close");
+await as("anon");
+chatG = (await db.query("select support_get($1,$2,true) r", [chatId, tok])).rows[0].r;
+check(chatG.unread === 0 && chatG.messages.some((m) => m.sender === "admin") && chatG.admin_read_at, "customer sees the reply, read state kept");
+await asSuper("update support_messages set created_at = created_at - interval '5 minutes' where chat_id = $1 and sender = 'customer'", [chatId]);
+await db.query("select support_send($1,$2,'Thanks!')", [chatId, tok]);
+check((await asSuper("select status from support_chats where id=$1", [chatId])).rows[0].status === "open", "customer message reopens a closed chat");
+await db.query("select support_start('Sara','0301 5551234','second')");
+await db.query("select support_start('Sara','0301 5551234','third')");
+check((await tryq("select support_start('Sara','0301 5551234','fourth')")).e, "max 3 open chats per phone per day");
+await as("authenticated", OTHER);
+check(((await tryq("select * from support_chats")).r?.rows.length ?? 0) === 0, "other signed-in customer cannot read chats");
+check((await tryq("select support_send($1,gen_random_uuid(),'hi')", [chatId])).e, "other signed-in customer cannot send");
+const own = (await db.query("select support_start('Mina','0302 7778899','Hi from account') r")).rows[0].r;
+check(((await tryq("select * from support_chats")).r?.rows.length ?? 0) === 1, "signed-in customer reads only own chat by user_id");
+check(((await db.query("select support_get($1,null,true) r", [own.chat_id])).rows[0].r?.messages?.length) === 1, "owner reads chat without token");
+await as("anon");
+await as("authenticated", ADMIN);
+check((await tryq("update store_settings set chat_enabled = false returning id")).r?.rows.length === 1, "admin can switch chat off");
+await as("anon");
+check((await tryq("select support_start('Zed Khan','0303 1112223','hello')")).e, "chat off: new chats refused");
+await as(null);
+await db.query("update store_settings set chat_enabled = true");
+
+// The single paste-in file (docs/database/run_0002_to_0006.sql) on a fresh database, run twice.
 {
   const db2 = new PGlite();
   await db2.exec(BOOT);
   for (const f of ["0000_orders.sql", "0001_store_settings.sql"]) await db2.exec(readFileSync(MIG + f, "utf8"));
   await db2.exec("insert into orders(customer_name,phone,city,address,subtotal,total,status) values ('Old','0300 1112223','Narowal','Old street 1',1000,1250,'shipped')");
-  const ALL = readFileSync(new URL("./run_0002_to_0005.sql", import.meta.url), "utf8");
-  try { await db2.exec(ALL); await db2.exec(ALL); check(true, "combined run_0002_to_0005.sql runs twice without errors"); }
+  const ALL = readFileSync(new URL("./run_0002_to_0006.sql", import.meta.url), "utf8");
+  try { await db2.exec(ALL); await db2.exec(ALL); check(true, "combined run_0002_to_0006.sql runs twice without errors"); }
   catch (e) { check(false, "combined file: " + e.message); }
   const h = (await db2.query("select status from order_status_history")).rows.map((r) => r.status).sort().join();
   check(h === "pending,shipped", "combined file: backfill is not duplicated by the second run (" + h + ")");
-  const fn = (await db2.query("select count(*)::int c from pg_proc where proname in ('track_order','place_order','log_order_status')")).rows[0].c;
-  check(fn === 3, "combined file: functions exist");
+  const fn = (await db2.query("select count(*)::int c from pg_proc where proname in ('track_order','place_order','log_order_status','support_start')")).rows[0].c;
+  check(fn === 4, "combined file: functions exist");
 }
 
 console.log(failed ? `\n${failed} FAILED` : "\nALL PASSED");

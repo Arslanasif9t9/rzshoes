@@ -16,6 +16,11 @@ export type StoreSettings = {
   social_facebook: string;
   social_instagram: string;
   social_tiktok: string;
+  chat_enabled: boolean;
+  chat_greeting: string;
+  chat_away_message: string;
+  /** One quick reply per line (used by the admin). */
+  chat_quick_replies: string;
 };
 
 export const DEFAULT_STORE: StoreSettings = {
@@ -30,6 +35,10 @@ export const DEFAULT_STORE: StoreSettings = {
   social_facebook: "",
   social_instagram: "",
   social_tiktok: "",
+  chat_enabled: true,
+  chat_greeting: "Assalam o Alaikum! How can we help you today?",
+  chat_away_message: "Thank you for your message. We usually reply within a few hours (10 AM to 9 PM).",
+  chat_quick_replies: "Thank you for contacting R.Z Shoes.\nWe will check and update you shortly.\nYour order has been confirmed and will be shipped soon.\nPlease send a photo of the product so we can help you.\nSorry for the trouble. We will fix this for you.",
 };
 
 /** Never throws: if the database is unreachable the site falls back to the defaults. */
@@ -37,14 +46,18 @@ export async function fetchStoreSettings(): Promise<StoreSettings> {
   try {
     const { data, error } = await supabase
       .from("store_settings")
-      .select("delivery_fee, free_delivery_threshold, contact_number, contact_email, store_address, delivery_estimate, announcement_enabled, announcement_text, social_facebook, social_instagram, social_tiktok")
+      .select("delivery_fee, free_delivery_threshold, contact_number, contact_email, store_address, delivery_estimate, announcement_enabled, announcement_text, social_facebook, social_instagram, social_tiktok, chat_enabled, chat_greeting, chat_away_message, chat_quick_replies")
       .eq("id", 1)
       .maybeSingle();
     // A database that has not had the latest SQL yet simply falls back to the defaults for the new fields.
     if (!error && data) return { ...DEFAULT_STORE, ...data };
+    // Database has migration 0005 but not 0006 yet: keep the 0005 fields, chat uses its defaults.
+    const noChatYet = error?.code === "42703";
+    const mid = await supabase.from("store_settings").select("delivery_fee, free_delivery_threshold, contact_number, contact_email, store_address, delivery_estimate, announcement_enabled, announcement_text, social_facebook, social_instagram, social_tiktok").eq("id", 1).maybeSingle();
+    if (!mid.error && mid.data) return { ...DEFAULT_STORE, ...mid.data, chat_enabled: !noChatYet };
     // The database may not have the newest columns yet: retry with the original ones.
     const basic = await supabase.from("store_settings").select("delivery_fee, free_delivery_threshold, contact_number, contact_email, store_address").eq("id", 1).maybeSingle();
-    return basic.error || !basic.data ? DEFAULT_STORE : { ...DEFAULT_STORE, ...basic.data };
+    return basic.error || !basic.data ? DEFAULT_STORE : { ...DEFAULT_STORE, ...basic.data, chat_enabled: !noChatYet };
   } catch {
     return DEFAULT_STORE;
   }

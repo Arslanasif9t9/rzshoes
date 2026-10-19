@@ -1,9 +1,11 @@
 import { createFileRoute, Link, Outlet, useNavigate } from "@tanstack/react-router";
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
-import { ClipboardList, ExternalLink, LogOut, Megaphone, Package, Plus, Settings, Users } from "lucide-react";
+import { ClipboardList, ExternalLink, LogOut, Megaphone, MessageSquare, Package, Plus, Settings, Users } from "lucide-react";
+import { useEffect, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { isAdminQuery } from "@/lib/admin-products";
 import { pendingOrdersCountQuery } from "@/lib/admin-orders";
+import { beep, unreadChatsQuery } from "@/lib/admin-support";
 import { Logo } from "@/components/storefront";
 import { Button } from "@/components/ui/button";
 
@@ -16,10 +18,12 @@ export const Route = createFileRoute("/_authenticated/admin")({
 const navLink = "flex shrink-0 items-center gap-1 whitespace-nowrap text-muted-foreground hover:text-primary";
 function AdminNav() {
   const { data: pending } = useQuery(pendingOrdersCountQuery);
+  const { data: unread } = useQuery(unreadChatsQuery);
   return <>
     <Link to="/admin" activeOptions={{ exact: true }} className={navLink} activeProps={{ className: "text-primary" }}><Package className="size-4" /> PRODUCTS</Link>
     <Link to="/admin/products/new" className={navLink} activeProps={{ className: "text-primary" }}><Plus className="size-4" /> ADD PRODUCT</Link>
     <Link to="/admin/orders" className={navLink} activeProps={{ className: "text-primary" }}><ClipboardList className="size-4" /> ORDERS{!!pending && <span className="ml-0.5 rounded-full bg-primary px-1.5 text-[10px] leading-4 text-primary-foreground">{pending}</span>}</Link>
+    <Link to="/admin/support" className={navLink} activeProps={{ className: "text-primary" }}><MessageSquare className="size-4" /> SUPPORT{!!unread && <span className="ml-0.5 rounded-full bg-primary px-1.5 text-[10px] leading-4 text-primary-foreground">{unread}</span>}</Link>
     <Link to="/admin/customers" className={navLink} activeProps={{ className: "text-primary" }}><Users className="size-4" /> CUSTOMERS</Link>
     <Link to="/admin/marketing" className={navLink} activeProps={{ className: "text-primary" }}><Megaphone className="size-4" /> MARKETING</Link>
     <Link to="/admin/settings" className={navLink} activeProps={{ className: "text-primary" }}><Settings className="size-4" /> SETTINGS</Link>
@@ -28,6 +32,13 @@ function AdminNav() {
 
 function AdminLayout() {
   const { data: isAdmin } = useSuspenseQuery(isAdminQuery);
+  const { data: unread } = useQuery(unreadChatsQuery);
+  const prev = useRef<number | null>(null);
+  useEffect(() => {
+    if (unread === undefined) return;
+    if (prev.current !== null && unread > prev.current) beep();
+    prev.current = unread;
+  }, [unread]);
   const navigate = useNavigate();
   async function signOut() {
     await supabase.auth.signOut();

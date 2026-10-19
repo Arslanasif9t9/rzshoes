@@ -5,7 +5,7 @@ Live: https://rzshoes.lovable.app · Repo: `Arslanasif9t9/rzshoes` · Built on L
 
 ## How we work (important)
 - Lovable credits ran out, so work continues **by hand**: the assistant sends a zip of changed files and SQL files.
-  1. Run the SQL (currently the single combined, re-runnable file `docs/database/run_0002_to_0005.sql`) in the **Lovable SQL editor** (backend). Never change the database any other way.
+  1. Run the SQL (currently the single combined, re-runnable file `docs/database/run_0002_to_0006.sql`) in the **Lovable SQL editor** (backend). Never change the database any other way.
   2. Copy the changed files from the zip to the same paths in the repo and push to **GitHub**. Lovable syncs from GitHub.
   3. Test and report back. Keep changes small and surgical; do not rewrite working code.
 - Website text is **plain English** (no Roman Urdu). The owner chats in Roman Urdu / English.
@@ -32,6 +32,8 @@ Live: https://rzshoes.lovable.app · Repo: `Arslanasif9t9/rzshoes` · Built on L
 | Search | `routes/search.tsx` |
 | Prices, stock, coupons, badges, referral (server side) | DB functions `quote_order`, `place_order` v4; client: `lib/quote.ts`, `components/coupon-box.tsx`, `order-totals.tsx` |
 | Guest -> account (one tap after ordering), cancel pending order | `routes/order-confirmed.$number.tsx`, `lib/last-order.ts`, `components/cancel-order.tsx`; DB `claim_order`, `cancel_order` |
+| Support chat (customer window + button, photos, guest token) | `components/chat-widget.tsx`, `lib/support.ts`, `routes/account.support.tsx`; DB `support_start/send/get`, tables `support_chats`, `support_messages`, bucket `support` |
+| Admin: Support inbox (unread badge + beep, quick replies, close/reopen, WhatsApp ping, chat texts in Settings) | `admin.support.tsx`, `lib/admin-support.ts`, `admin.settings.tsx` (`ChatForm`) |
 | Admin: Marketing (offers, badges, coupons, referrals), Customers, order tools | `admin.marketing.tsx`, `admin.customers.tsx`, `admin.orders.*.tsx` (messages, WhatsApp, packing slip, CSV, quick confirm) |
 | Order tracking (guest + account), timeline | `routes/track.tsx`, `components/order-details.tsx`, `order-timeline.tsx`; DB function `track_order` |
 | Admin: products, orders, settings | `admin.index.tsx`, `admin.products.*`, `admin.orders.*`, `admin.settings.tsx`, `lib/admin-orders.ts` |
@@ -49,6 +51,7 @@ Live: https://rzshoes.lovable.app · Repo: `Arslanasif9t9/rzshoes` · Built on L
 - **One discount per order: the biggest wins** (coupon / friend code, welcome offer, loyalty badge). Worked out in SQL (`_quote`), never in the browser. Welcome + referral are OFF by default; loyalty badges are ON (3/6/10 delivered orders = 3/5/8%).
 - **Badges count delivered orders of signed-in customers.** Guests get no badge, which is the reason to sign up. Guest orders are linked to an account only with order number + phone (`claim_order`), never by phone alone.
 - **"Message to customer"** (`order_messages`) is what customers see. "Internal note" (`admin_note`) is private.
+- **Support chat:** guests chat with a secret token kept in the browser (no login); all guest access goes through SECURITY DEFINER functions. Signed-in customers can also reach their chats by user id. Updates use polling (4 s open, 20 s closed for customers; 4-10 s for admin), not Supabase Realtime. Photos are in a public bucket `support` with random paths (images only, 5 MB). Limits: 10 messages/minute per chat, 3 open chats per phone per day.
 - No fake ratings anywhere (the old hard-coded stars were removed).
 - If the database cannot be reached, `fetchStoreSettings()` falls back to defaults so the site still renders.
 
@@ -59,8 +62,9 @@ Live: https://rzshoes.lovable.app · Repo: `Arslanasif9t9/rzshoes` · Built on L
 ## Status
 - Phase 1 storefront, Phase 2 catalog + admin: done.
 - Phase 3: bag, COD checkout, admin orders, delivery settings: done and confirmed. Store contact settings, on-site ordering, customer accounts and tracking: delivered (migrations 0002–0004), awaiting owner testing.
-- Step E (migration 0005 + storefront/account/admin rework): delivered, awaiting owner testing.
-- Not built yet: order e-mails/SMS (admin uses the WhatsApp button), online payments, real product reviews, 'Returned' order status.
+- Step E (migration 0005 + storefront/account/admin rework): delivered, owner confirmed OK.
+- Step F (migration 0006 support chat): delivered, awaiting owner testing.
+- Not built yet: chat e-mail/push alerts (customers only see replies when they return; admin uses the WhatsApp ping), chatbot, order e-mails/SMS (admin uses the WhatsApp button), online payments, real product reviews, 'Returned' order status.
 
 - Earlier polish: admin Orders stats strip (pending, today, all, delivered revenue), login redirect back to checkout, name prefill from sign-up, phone numbers like 3001234567 accepted, all SQL idempotent.
 

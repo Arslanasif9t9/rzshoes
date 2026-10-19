@@ -1,6 +1,6 @@
 # Database (Lovable Cloud / Supabase, Postgres)
 
-**Easiest:** run the single file `docs/database/run_0002_to_0005.sql` (migrations 0002-0005 combined, safe to run more than once) in the Lovable SQL editor. Otherwise run migrations **in order**. Tables created in Phase 2 (before `0000`) were created through Lovable itself; their shape is in `src/integrations/supabase/types.ts`.
+**Easiest:** run the single file `docs/database/run_0002_to_0006.sql` (migrations 0002-0006 combined, safe to run more than once) in the Lovable SQL editor. Otherwise run migrations **in order**. Tables created in Phase 2 (before `0000`) were created through Lovable itself; their shape is in `src/integrations/supabase/types.ts`.
 
 ## Migration log
 | File | What it does | Status |
@@ -8,14 +8,15 @@
 | (Phase 2, via Lovable) | `categories`, `products`, `product_images`, `user_roles`, `app_role` enum, `has_role()`, `set_updated_at()`, `product-images` storage bucket, RLS | applied |
 | `0000_orders.sql` | `order_status` enum, `order_number_seq` (starts 1001), `orders`, `order_items`, `place_order()` v1 | applied |
 | `0001_store_settings.sql` | `store_settings` single row (delivery fee 250, free from 5000), `place_order()` v2 reads it | applied |
-| `0002_store_contact.sql` | adds `contact_number`, `contact_email`, `store_address` to `store_settings` | in `run_0002_to_0005.sql`; pending until owner runs it |
-| `0003_customer_accounts.sql` | `profiles`, `orders.user_id`, customer read policies, `place_order()` v3 (stores `auth.uid()`) | in `run_0002_to_0005.sql`; pending until owner runs it |
-| `0004_order_tracking.sql` | `orders.courier/tracking_number`, `order_status_history` + trigger, `track_order()` | in `run_0002_to_0005.sql`; pending until owner runs it |
-| `0005_growth.sql` | stock control, `order_messages`, `coupons`, `loyalty_tiers`, `marketing_settings`, `referral_codes`, `referrals`, `wishlist`, discount columns on `orders`, `quote_order()`, `place_order()` v4, `claim_order()`, `cancel_order()`, `my_referral_code()`, triggers (restock on cancel, referral reward), `track_order()` v2, announcement + social + delivery-time settings | in `run_0002_to_0005.sql`; pending until owner runs it |
+| `0002_store_contact.sql` | adds `contact_number`, `contact_email`, `store_address` to `store_settings` | in `run_0002_to_0006.sql`; pending until owner runs it |
+| `0003_customer_accounts.sql` | `profiles`, `orders.user_id`, customer read policies, `place_order()` v3 (stores `auth.uid()`) | in `run_0002_to_0006.sql`; pending until owner runs it |
+| `0004_order_tracking.sql` | `orders.courier/tracking_number`, `order_status_history` + trigger, `track_order()` | in `run_0002_to_0006.sql`; pending until owner runs it |
+| `0005_growth.sql` | stock control, `order_messages`, `coupons`, `loyalty_tiers`, `marketing_settings`, `referral_codes`, `referrals`, `wishlist`, discount columns on `orders`, `quote_order()`, `place_order()` v4, `claim_order()`, `cancel_order()`, `my_referral_code()`, triggers (restock on cancel, referral reward), `track_order()` v2, announcement + social + delivery-time settings | in `run_0002_to_0006.sql`; pending until owner runs it |
+| `0006_support_chat.sql` | `support_chats`, `support_messages`, storage bucket `support`, `support_start()`, `support_send()`, `support_get()`, counter trigger, chat on/off + texts in `store_settings` | in `run_0002_to_0006.sql`; pending until owner runs it |
 
 After running a file, change its Status here.
 
-**Verification:** migrations 0000-0005 were run end to end on a local Postgres engine (PGlite) with 100+ checks (RLS, ordering, tracking, history trigger, backfill, delivery rule). Re-run with `node docs/database/verify.mjs` after changing any migration.
+**Verification:** migrations 0000-0006 were run end to end on a local Postgres engine (PGlite) with 100+ checks (RLS, ordering, tracking, history trigger, backfill, delivery rule). Re-run with `node docs/database/verify.mjs` after changing any migration.
 
 ## Tables
 - `categories(id, name, slug, sort_order)`; `products(id, sku, slug, name, description, price, sale_price, stock_quantity, sizes, colors, is_published, is_featured, is_new, is_best_seller, category_id, seo_*)`; `product_images(id, product_id, image_url, storage_path, sort_order, alt_text)`.
@@ -35,8 +36,15 @@ After running a file, change its Status here.
 - `orders` new columns: `discount`, `discount_label`, `coupon_code`, `stock_taken`, `phone_digits` (generated: last 10 digits, used for matching).
 - `store_settings` new columns: `delivery_estimate`, `announcement_enabled/text`, `social_facebook/instagram/tiktok`.
 
+## Support chat tables (0006)
+- `support_chats(id, token secret, user_id, customer_name, phone, phone_digits, topic, product_sku/name, order_number, status open|closed, unread_admin, unread_customer, admin_read_at, customer_read_at, last_sender, last_message_at)`; `support_messages(chat_id, sender customer|admin, body <= 2000, image_path)`. A trigger keeps the unread counters and reopens a closed chat on a new message.
+- RLS: admin full access (admin messages must have sender = 'admin'); signed-in customers read only their own rows; anon has no table access. Guests use the functions below with the chat token.
+- Storage bucket `support`: public read, image types only, 5 MB, upload path must look like `<uuid>/<uuid>.jpg`.
+- `store_settings` adds `chat_enabled`, `chat_greeting`, `chat_away_message`, `chat_quick_replies` (one per line).
+
 ## Functions
 - `quote_order(_items, _coupon, _phone) -> jsonb` — price preview (subtotal, discount + label, delivery, total, coupon message, stock problems). `_quote()` is the internal engine (not callable by customers).
+- `support_start(name, phone, body, topic, product_sku, product_name, order_number, image) -> {chat_id, token}`, `support_send(chat, token, body, image)`, `support_get(chat, token, mark)`: guest chat access by token (or signed-in owner). Limits: 10 messages/minute per chat, 3 open chats per phone per day; refuses when chat is off.
 - `claim_order(_number, _phone)` (signed-in only) links a guest order to the account; `cancel_order(_number, _phone)` cancels a pending order; `my_referral_code()` returns/creates the caller's code.
 - `place_order(_customer jsonb, _items jsonb, _coupon text default null) -> order number` — SECURITY DEFINER; validates input, takes prices from `products` and the delivery rule from `store_settings`, sets `user_id = auth.uid()`. Also checks stock (and subtracts it), applies the single best discount, limits 5 pending orders per phone per hour. Executable by anon + authenticated.
 - `track_order(_number, _phone) -> jsonb | null` — SECURITY DEFINER; needs the order number AND the last 10 digits of the order phone to match; returns limited fields only.

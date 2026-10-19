@@ -7,6 +7,8 @@ import { cartCount, useCart } from "@/lib/cart";
 import { addProductToBag } from "@/lib/bag-ui";
 import { syncWishlist, useWishlist } from "@/lib/wishlist";
 import { FloatingBag } from "@/components/floating-bag";
+import { ChatWidget } from "@/components/chat-widget";
+import { openChat } from "@/lib/support";
 import { WishlistButton } from "@/components/wishlist-button";
 
 import { Button } from "@/components/ui/button";
@@ -47,7 +49,7 @@ export function Header() {
           <Button variant="ghost" size="icon" onClick={() => setOpen(!open)} className="lg:hidden" aria-label="Toggle menu" aria-expanded={open}>{open ? <X /> : <Menu />}</Button>
         </div>
       </div>
-      {open && <nav className="section-shell grid border-t border-border py-3 lg:hidden" aria-label="Mobile navigation">{nav.map(([label, to]) => <Link key={to} to={to} onClick={() => setOpen(false)} className="border-b border-border/50 py-3 text-sm">{label}</Link>)}<Link to="/cart" onClick={() => setOpen(false)} className="border-b border-border/50 py-3 text-sm">MY BAG{bag > 0 ? ` (${bag})` : ""}</Link><Link to="/track" onClick={() => setOpen(false)} className="py-3 text-sm">TRACK ORDER</Link></nav>}
+      {open && <nav className="section-shell grid border-t border-border py-3 lg:hidden" aria-label="Mobile navigation">{nav.map(([label, to]) => <Link key={to} to={to} onClick={() => setOpen(false)} className="border-b border-border/50 py-3 text-sm">{label}</Link>)}<Link to="/cart" onClick={() => setOpen(false)} className="border-b border-border/50 py-3 text-sm">MY BAG{bag > 0 ? ` (${bag})` : ""}</Link><Link to="/track" onClick={() => setOpen(false)} className="border-b border-border/50 py-3 text-sm">TRACK ORDER</Link>{store.chat_enabled && <button type="button" onClick={() => { setOpen(false); openChat(); }} className="py-3 text-left text-sm">CHAT WITH US</button>}</nav>}
     </header>
   </>;
 }
@@ -103,7 +105,7 @@ function FooterLinks({ title, links }: { title: string; links: ReadonlyArray<rea
 export function SiteLayout({ children }: { children: ReactNode }) {
   const store = useStore();
   useEffect(() => { void syncWishlist(); }, []);
-  return <><Header /><main>{children}</main><Footer /><FloatingBag /><a href={waUrl(store.contact_number)} target="_blank" rel="noreferrer" aria-label="Chat on WhatsApp" className="fixed bottom-5 right-5 z-50 grid size-14 place-items-center rounded-full bg-success text-success-foreground shadow-2xl"><MessageCircle /></a></>;
+  return <><Header /><main>{children}</main><Footer /><FloatingBag /><ChatWidget /><a href={waUrl(store.contact_number)} target="_blank" rel="noreferrer" aria-label="Chat on WhatsApp" className="fixed bottom-5 right-5 z-50 grid size-14 place-items-center rounded-full bg-success text-success-foreground shadow-2xl"><MessageCircle /></a></>;
 }
 
 export function PageIntro({ eyebrow, title, copy }: { eyebrow: string; title: string; copy: string }) {

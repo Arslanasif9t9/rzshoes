@@ -1,0 +1,159 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { ArrowLeft, Check, CheckCheck, ImagePlus, Loader2, MessageCircle, Search, Send } from "lucide-react";
+import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
+import { adminChatsQuery, chatMessagesQuery, type AdminChat } from "@/lib/admin-support";
+import { photoUrl, timeLabel, uploadPhoto } from "@/lib/support";
+import { toDigits, useStore, waUrl } from "@/lib/store-settings";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+
+export const Route = createFileRoute("/_authenticated/admin/support")({ component: Support });
+
+type Filter = "all" | "unread" | "open" | "closed";
+
+function Support() {
+  const qc = useQueryClient();
+  const chats = useQuery(adminChatsQuery);
+  const [filter, setFilter] = useState<Filter>("all");
+  const [q, setQ] = useState("");
+  const [sel, setSel] = useState<string | null>(null);
+  const list = useMemo(() => {
+    const k = q.trim().toLowerCase();
+    return (chats.data ?? []).filter((c) =>
+      (filter === "all" || (filter === "unread" ? c.unread_admin > 0 : c.status === filter)) &&
+      (!k || `${c.customer_name} ${c.phone} ${c.product_name} ${c.order_number}`.toLowerCase().includes(k)));
+  }, [chats.data, filter, q]);
+  const current = (chats.data ?? []).find((c) => c.id === sel) ?? null;
+  const refresh = () => { void qc.invalidateQueries({ queryKey: ["admin", "chats"] }); void qc.invalidateQueries({ queryKey: ["admin", "chats-unread"] }); };
+
+  return (
+    <div>
+      <h1 className="text-3xl text-primary">Support</h1>
+      <p className="text-sm text-muted-foreground">Customer chats from the website. New messages appear here by themselves.</p>
+      <div className="mt-6 grid gap-4 md:grid-cols-[20rem_1fr]">
+        <div className={`${current ? "hidden md:block" : ""}`}>
+          <div className="flex flex-wrap gap-2">
+            {(["all", "unread", "open", "closed"] as const).map((f) => <button key={f} type="button" aria-pressed={filter === f} onClick={() => setFilter(f)} className={`border px-3 py-1.5 text-xs font-semibold capitalize ${filter === f ? "border-primary text-primary" : "border-border text-muted-foreground hover:text-primary"}`}>{f}</button>)}
+          </div>
+          <div className="relative mt-3"><Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" /><Input className="pl-9" placeholder="Name, phone, product or order" value={q} onChange={(e) => setQ(e.target.value)} /></div>
+          <ul className="mt-3 max-h-[65vh] divide-y divide-border overflow-y-auto border border-border bg-card">
+            {chats.isLoading && <li className="p-6 text-center text-sm text-muted-foreground">Loading…</li>}
+            {chats.isSuccess && list.length === 0 && <li className="p-6 text-center text-sm text-muted-foreground">No chats here.</li>}
+            {list.map((c) => (
+              <li key={c.id}>
+                <button type="button" onClick={() => setSel(c.id)} className={`flex w-full items-start gap-3 p-3 text-left hover:bg-secondary/50 ${sel === c.id ? "bg-secondary" : ""}`}>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-medium">{c.customer_name}</p>
+                    <p className="truncate text-xs text-muted-foreground">{c.product_name ? `About: ${c.product_name}` : c.order_number ? `Order ${c.order_number}` : c.topic || c.phone}</p>
+                    <p className="mt-0.5 text-[11px] text-muted-foreground">{timeLabel(c.last_message_at)} · {c.status === "closed" ? "Closed" : c.last_sender === "customer" ? "Needs reply" : "Replied"}</p>
+                  </div>
+                  {c.unread_admin > 0 && <span className="rounded-full bg-primary px-2 py-0.5 text-xs font-bold text-primary-foreground">{c.unread_admin}</span>}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div className={`${current ? "" : "hidden md:block"}`}>
+          {current ? <Conversation key={current.id} chat={current} onBack={() => setSel(null)} onChanged={refresh} /> : <p className="border border-border bg-card p-10 text-center text-sm text-muted-foreground">Choose a chat on the left.</p>}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Conversation({ chat, onBack, onChanged }: { chat: AdminChat; onBack: () => void; onChanged: () => void }) {
+  const store = useStore();
+  const qc = useQueryClient();
+  const msgs = useQuery(chatMessagesQuery(chat.id));
+  const [text, setText] = useState("");
+  const [photo, setPhoto] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [up, setUp] = useState(false);
+  const file = useRef<HTMLInputElement>(null);
+  const end = useRef<HTMLDivElement>(null);
+  const quick = store.chat_quick_replies.split("\n").map((l) => l.trim()).filter(Boolean);
+  const count = msgs.data?.length ?? 0;
+
+  useEffect(() => { end.current?.scrollIntoView({ block: "end" }); }, [count]);
+  // Opening a chat (or a new customer message arriving while it is open) marks it as read.
+  useEffect(() => {
+    if (chat.unread_admin > 0) {
+      void supabase.from("support_chats").update({ unread_admin: 0, admin_read_at: new Date().toISOString() }).eq("id", chat.id).then(onChanged);
+    }
+  }, [chat.unread_admin, chat.id, onChanged]);
+  useEffect(() => {
+    // First open: record "seen" even when nothing was unread.
+    void supabase.from("support_chats").update({ admin_read_at: new Date().toISOString() }).eq("id", chat.id);
+  }, [chat.id]);
+
+  async function pick(f: File | undefined) {
+    if (!f) return;
+    setUp(true);
+    try { setPhoto(await uploadPhoto(f)); } catch (e) { toast.error(e instanceof Error ? e.message : "Upload failed"); }
+    setUp(false);
+    if (file.current) file.current.value = "";
+  }
+  async function send(e: React.FormEvent) {
+    e.preventDefault();
+    if (!text.trim() && !photo) return;
+    setBusy(true);
+    const { error } = await supabase.from("support_messages").insert({ chat_id: chat.id, sender: "admin", body: text.trim(), image_path: photo });
+    setBusy(false);
+    if (error) { toast.error(error.message); return; }
+    setText(""); setPhoto("");
+    void qc.invalidateQueries({ queryKey: ["admin", "chat-messages", chat.id] });
+    onChanged();
+  }
+  async function setStatus(status: "open" | "closed") {
+    const { error } = await supabase.from("support_chats").update({ status }).eq("id", chat.id);
+    if (error) { toast.error(error.message); return; }
+    toast.success(status === "closed" ? "Chat closed" : "Chat reopened");
+    onChanged();
+  }
+  const ping = waUrl(toDigits(chat.phone), `Assalam o Alaikum ${chat.customer_name}, we have replied to your message in the R.Z Shoes website chat. Please open the chat button on rzshoes.lovable.app to read it.`);
+
+  return (
+    <div className="flex h-[70vh] flex-col border border-border bg-card">
+      <div className="flex flex-wrap items-center gap-2 border-b border-border p-3">
+        <Button variant="ghost" size="icon" className="md:hidden" aria-label="Back to chats" onClick={onBack}><ArrowLeft /></Button>
+        <div className="min-w-0 flex-1">
+          <p className="truncate font-medium">{chat.customer_name} <span className="text-xs font-normal text-muted-foreground">{chat.phone} · {chat.user_id ? "Signed-in customer" : "Guest"}</span></p>
+          <p className="truncate text-xs text-muted-foreground">{[chat.topic, chat.product_name && `Product: ${chat.product_name} (${chat.product_sku})`, chat.order_number && `Order: ${chat.order_number}`].filter(Boolean).join(" · ") || "No topic"}</p>
+        </div>
+        <Button asChild size="sm" variant="outline"><a href={ping} target="_blank" rel="noreferrer"><MessageCircle /> WhatsApp ping</a></Button>
+        {chat.status === "open" ? <Button size="sm" variant="outline" onClick={() => setStatus("closed")}>Close chat</Button> : <Button size="sm" variant="outline" onClick={() => setStatus("open")}>Reopen</Button>}
+      </div>
+      <div className="flex-1 space-y-2 overflow-y-auto bg-secondary/40 p-4">
+        {msgs.isLoading && <Loader2 className="mx-auto size-5 animate-spin text-primary" />}
+        {(msgs.data ?? []).map((m) => {
+          const mine = m.sender === "admin";
+          const seen = !!chat.customer_read_at && new Date(chat.customer_read_at) >= new Date(m.created_at);
+          return (
+            <div key={m.id} className={`flex ${mine ? "justify-end" : "justify-start"}`}>
+              <div className={`max-w-[80%] rounded-lg p-2.5 text-sm shadow-sm ${mine ? "rounded-tr-none bg-primary text-primary-foreground" : "rounded-tl-none bg-card"}`}>
+                {m.image_path && <a href={photoUrl(m.image_path)} target="_blank" rel="noreferrer"><img src={photoUrl(m.image_path)} alt="Customer photo" loading="lazy" className="mb-1 max-h-60 rounded" /></a>}
+                {m.body && <p className="whitespace-pre-wrap break-words">{m.body}</p>}
+                <p className={`mt-1 flex items-center justify-end gap-1 text-[10px] ${mine ? "opacity-80" : "text-muted-foreground"}`}>{timeLabel(m.created_at)}{mine && (seen ? <CheckCheck className="size-3.5 text-sky-300" aria-label="Seen" /> : <Check className="size-3.5 opacity-70" aria-label="Sent" />)}</p>
+              </div>
+            </div>
+          );
+        })}
+        <div ref={end} />
+      </div>
+      <form onSubmit={send} className="border-t border-border p-3">
+        {quick.length > 0 && <div className="mb-2 flex gap-2 overflow-x-auto pb-1">{quick.map((r) => <button key={r} type="button" onClick={() => setText(r)} className="shrink-0 rounded-full border border-border px-3 py-1 text-xs text-muted-foreground hover:text-primary">{r.length > 38 ? `${r.slice(0, 36)}…` : r}</button>)}</div>}
+        {photo && <p className="mb-1 flex items-center gap-2 text-xs text-primary"><Check className="size-3.5" /> Photo ready <button type="button" className="text-muted-foreground underline" onClick={() => setPhoto("")}>remove</button></p>}
+        <div className="flex items-end gap-2">
+          <input ref={file} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={(e) => void pick(e.target.files?.[0])} />
+          <Button type="button" variant="ghost" size="icon" aria-label="Attach photo" disabled={up} onClick={() => file.current?.click()}>{up ? <Loader2 className="animate-spin" /> : <ImagePlus />}</Button>
+          <Textarea rows={2} maxLength={2000} placeholder="Write a reply" aria-label="Reply" value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); e.currentTarget.form?.requestSubmit(); } }} className="flex-1 resize-none" />
+          <Button type="submit" size="icon" aria-label="Send reply" disabled={busy || up || (!text.trim() && !photo)}><Send /></Button>
+        </div>
+      </form>
+    </div>
+  );
+}
