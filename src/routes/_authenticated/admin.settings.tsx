@@ -6,6 +6,7 @@ import { formatPhone, toDigits, useStore } from "@/lib/store-settings";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 
 export const Route = createFileRoute("/_authenticated/admin/settings")({ component: SettingsPage });
@@ -87,6 +88,48 @@ function DeliveryForm() {
   );
 }
 
+function SiteForm() {
+  const store = useStore();
+  const router = useRouter();
+  const [estimate, setEstimate] = useState(store.delivery_estimate);
+  const [on, setOn] = useState(store.announcement_enabled);
+  const [text, setText] = useState(store.announcement_text);
+  const [fb, setFb] = useState(store.social_facebook);
+  const [ig, setIg] = useState(store.social_instagram);
+  const [tt, setTt] = useState(store.social_tiktok);
+  const [busy, setBusy] = useState(false);
+  const url = (v: string) => v.trim() === "" || /^https:\/\/\S+$/.test(v.trim());
+
+  async function save(e: FormEvent) {
+    e.preventDefault();
+    if (![fb, ig, tt].every(url)) { toast.error("Social links must start with https://"); return; }
+    if (on && !text.trim()) { toast.error("Write the announcement text, or switch it off."); return; }
+    setBusy(true);
+    const { error } = await supabase.from("store_settings").update({
+      delivery_estimate: estimate.trim(), announcement_enabled: on, announcement_text: text.trim(),
+      social_facebook: fb.trim(), social_instagram: ig.trim(), social_tiktok: tt.trim(),
+    }).eq("id", 1);
+    setBusy(false);
+    if (error) { toast.error(error.message); return; }
+    toast.success("Saved. The website now shows the changes.");
+    router.invalidate();
+  }
+
+  return (
+    <form onSubmit={save} className="grid max-w-md gap-4">
+      <div className="space-y-2"><Label htmlFor="est">Delivery time shown to customers</Label><Input id="est" maxLength={80} placeholder="3-5 working days" value={estimate} onChange={(e) => setEstimate(e.target.value)} /><p className="text-xs text-muted-foreground">Shown on product pages, the bag and the order confirmation. Leave empty to hide it.</p></div>
+      <div className="space-y-2">
+        <div className="flex items-center justify-between"><Label htmlFor="ann">Announcement bar (top of every page)</Label><Switch checked={on} onCheckedChange={setOn} aria-label="Show announcement bar" /></div>
+        <Input id="ann" maxLength={160} placeholder="Eid sale: 20% off all heels" value={text} onChange={(e) => setText(e.target.value)} />
+      </div>
+      <div className="space-y-2"><Label htmlFor="fb">Facebook page link</Label><Input id="fb" inputMode="url" placeholder="https://facebook.com/yourpage" value={fb} onChange={(e) => setFb(e.target.value)} /></div>
+      <div className="space-y-2"><Label htmlFor="ig">Instagram link</Label><Input id="ig" inputMode="url" placeholder="https://instagram.com/yourpage" value={ig} onChange={(e) => setIg(e.target.value)} /></div>
+      <div className="space-y-2"><Label htmlFor="tt">TikTok link</Label><Input id="tt" inputMode="url" placeholder="https://tiktok.com/@yourpage" value={tt} onChange={(e) => setTt(e.target.value)} /><p className="text-xs text-muted-foreground">Icons appear in the footer only for the links you fill in.</p></div>
+      <Button type="submit" disabled={busy} className="w-fit">{busy ? "Saving…" : "Save"}</Button>
+    </form>
+  );
+}
+
 function PasswordForm() {
   const [pw, setPw] = useState("");
   const [pw2, setPw2] = useState("");
@@ -143,6 +186,7 @@ function SettingsPage() {
       <div className="mt-6 grid gap-6">
         <Section title="Store contact" hint="Shown across the website: header, footer, contact page, WhatsApp buttons and call links."><ContactForm /></Section>
         <Section title="Delivery" hint="These charges are applied to every customer order."><DeliveryForm /></Section>
+        <Section title="Website extras" hint="Delivery time, announcement bar and social media links."><SiteForm /></Section>
         <Section title="Change password"><PasswordForm /></Section>
         <Section title="Change email" hint="A confirmation link is sent to the new email address."><EmailForm /></Section>
       </div>

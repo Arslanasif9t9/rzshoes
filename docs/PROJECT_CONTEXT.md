@@ -5,7 +5,7 @@ Live: https://rzshoes.lovable.app · Repo: `Arslanasif9t9/rzshoes` · Built on L
 
 ## How we work (important)
 - Lovable credits ran out, so work continues **by hand**: the assistant sends a zip of changed files and SQL files.
-  1. Run the SQL (currently the single combined, re-runnable file `docs/database/run_0002_to_0004.sql`) in the **Lovable SQL editor** (backend). Never change the database any other way.
+  1. Run the SQL (currently the single combined, re-runnable file `docs/database/run_0002_to_0005.sql`) in the **Lovable SQL editor** (backend). Never change the database any other way.
   2. Copy the changed files from the zip to the same paths in the repo and push to **GitHub**. Lovable syncs from GitHub.
   3. Test and report back. Keep changes small and surgical; do not rewrite working code.
 - Website text is **plain English** (no Roman Urdu). The owner chats in Roman Urdu / English.
@@ -26,7 +26,13 @@ Live: https://rzshoes.lovable.app · Repo: `Arslanasif9t9/rzshoes` · Built on L
 | Bag (browser localStorage), live price refresh | `lib/cart.ts`, `lib/use-live-cart.ts`, `routes/cart.tsx` |
 | Checkout (cash on delivery), confirmation | `routes/checkout.tsx`, `routes/order-confirmed.$number.tsx`; DB function `place_order` |
 | Store settings (contact number/email/address, delivery rule) | `lib/store-settings.ts` (`useStore()`), loaded by the root route loader in `routes/__root.tsx`; edited in `admin.settings.tsx` |
-| Customer accounts (email + password), My Account, saved details | `routes/login.tsx`, `reset-password.tsx`, `account.tsx`, `lib/customer.ts` |
+| Customer accounts (email + password) | `routes/login.tsx`, `reset-password.tsx`, `lib/customer.ts` |
+| My Account (separate pages: Overview, My Orders, Profile, Rewards; Wishlist) | `routes/account.tsx` (layout + tabs), `account.index.tsx`, `account.orders.tsx`, `account.profile.tsx`, `account.rewards.tsx`, `routes/wishlist.tsx`, `lib/rewards.ts`, `lib/wishlist.ts` |
+| Add to bag from cards, fly-to-bag animation, floating bag pill (X to hide) | `components/storefront.tsx` (`ProductCard`), `components/floating-bag.tsx`, `lib/bag-ui.ts` (`addProductToBag`) |
+| Search | `routes/search.tsx` |
+| Prices, stock, coupons, badges, referral (server side) | DB functions `quote_order`, `place_order` v4; client: `lib/quote.ts`, `components/coupon-box.tsx`, `order-totals.tsx` |
+| Guest -> account (one tap after ordering), cancel pending order | `routes/order-confirmed.$number.tsx`, `lib/last-order.ts`, `components/cancel-order.tsx`; DB `claim_order`, `cancel_order` |
+| Admin: Marketing (offers, badges, coupons, referrals), Customers, order tools | `admin.marketing.tsx`, `admin.customers.tsx`, `admin.orders.*.tsx` (messages, WhatsApp, packing slip, CSV, quick confirm) |
 | Order tracking (guest + account), timeline | `routes/track.tsx`, `components/order-details.tsx`, `order-timeline.tsx`; DB function `track_order` |
 | Admin: products, orders, settings | `admin.index.tsx`, `admin.products.*`, `admin.orders.*`, `admin.settings.tsx`, `lib/admin-orders.ts` |
 
@@ -38,6 +44,12 @@ Live: https://rzshoes.lovable.app · Repo: `Arslanasif9t9/rzshoes` · Built on L
 - Customers have no admin role. Admin login is `/auth`; customer login is `/login`.
 - A `profiles` table exists only for customers (saved name/phone/address). Admins use no profile.
 - `lib/admin-orders.ts` also holds order helpers used by customer pages (`rs`, `orderDate`, status labels).
+- **Size is never required.** Cards and Buy Now add without a size; the bag has an optional size dropdown (from the product's own sizes). Orders without a size show "confirm on call" to the admin.
+- **Stock is real now.** `place_order` refuses more than the stock, subtracts it, and cancelling an order puts it back (only orders placed after 0005, flag `orders.stock_taken`). Admin edits stock on the product form.
+- **One discount per order: the biggest wins** (coupon / friend code, welcome offer, loyalty badge). Worked out in SQL (`_quote`), never in the browser. Welcome + referral are OFF by default; loyalty badges are ON (3/6/10 delivered orders = 3/5/8%).
+- **Badges count delivered orders of signed-in customers.** Guests get no badge, which is the reason to sign up. Guest orders are linked to an account only with order number + phone (`claim_order`), never by phone alone.
+- **"Message to customer"** (`order_messages`) is what customers see. "Internal note" (`admin_note`) is private.
+- No fake ratings anywhere (the old hard-coded stars were removed).
 - If the database cannot be reached, `fetchStoreSettings()` falls back to defaults so the site still renders.
 
 ## Things the owner must do in Lovable (cannot be done from the repo)
@@ -47,9 +59,10 @@ Live: https://rzshoes.lovable.app · Repo: `Arslanasif9t9/rzshoes` · Built on L
 ## Status
 - Phase 1 storefront, Phase 2 catalog + admin: done.
 - Phase 3: bag, COD checkout, admin orders, delivery settings: done and confirmed. Store contact settings, on-site ordering, customer accounts and tracking: delivered (migrations 0002–0004), awaiting owner testing.
-- Not built yet: stock check/decrement at checkout (stock numbers are not reliable yet), order e-mails/SMS, online payments, customer order cancellation, dashboard summaries, product search, wishlist, reviews.
+- Step E (migration 0005 + storefront/account/admin rework): delivered, awaiting owner testing.
+- Not built yet: order e-mails/SMS (admin uses the WhatsApp button), online payments, real product reviews, 'Returned' order status.
 
-- Latest polish: admin Orders stats strip (pending, today, all, delivered revenue), login redirect back to checkout, name prefill from sign-up, phone numbers like 3001234567 accepted, all SQL idempotent.
+- Earlier polish: admin Orders stats strip (pending, today, all, delivered revenue), login redirect back to checkout, name prefill from sign-up, phone numbers like 3001234567 accepted, all SQL idempotent.
 
 ## Core test path
 Add to bag → checkout → confirmation → `/track` → admin Orders → change status / add courier → customer sees the timeline.

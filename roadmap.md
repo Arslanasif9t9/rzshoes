@@ -6,7 +6,8 @@
 - [x] Phase 3b: Admin Settings: delivery rule, store contact (number/email/address used site-wide), password, email
 - [x] Phase 3c: Customer accounts (sign up, sign in, reset password, saved details, My Orders)
 - [x] Phase 3d: Order tracking: status timeline, courier + tracking number, guest /track page
-- [ ] Owner testing of 3b-3d (migrations 0002-0004 must be run first)
-- [ ] Later: stock check at checkout, order e-mail/SMS, dashboard summaries, product search, wishlist, reviews, online payments
+- [x] Phase 3e: card add-to-bag + animation + floating bag, optional size, real stock, search, wishlist, account pages, guest -> account, customer messages, coupons / badges / welcome / referral, customers page, order tools (migration 0005)
+- [ ] Owner testing of 3b-3e (run docs/database/run_0002_to_0005.sql first, then push the code)
+- [ ] Later: order e-mail/SMS, real reviews, 'Returned' status, online payments
 
 See `docs/PROJECT_CONTEXT.md` and `docs/database/README.md` for how to continue.

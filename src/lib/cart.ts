@@ -51,6 +51,15 @@ export function setQuantity(sku: string, size: string, quantity: number) {
   const q = Math.max(1, Math.min(MAX_QTY, Math.floor(quantity)));
   commit(items.map((i) => (same(i, sku, size) ? { ...i, quantity: q } : i)));
 }
+/** Optional size chosen (or changed) inside the bag. Merges with an identical line if one exists. */
+export function changeSize(sku: string, from: string, to: string) {
+  load();
+  const line = items.find((i) => same(i, sku, from));
+  if (!line || from === to) return;
+  const other = items.find((i) => same(i, sku, to));
+  if (other) commit(items.filter((i) => i !== line).map((i) => (i === other ? { ...i, quantity: Math.min(MAX_QTY, i.quantity + line.quantity) } : i)));
+  else commit(items.map((i) => (i === line ? { ...i, size: to } : i)));
+}
 export function removeFromCart(sku: string, size: string) { load(); commit(items.filter((i) => !same(i, sku, size))); }
 export function clearCart() { load(); commit([]); }
 /** Refreshes display price/name/image from the live catalogue. */

@@ -100,16 +100,21 @@ export type Database = {
           address: string
           admin_note: string
           city: string
+          coupon_code: string
           courier: string
           created_at: string
           customer_name: string
           delivery_fee: number
+          discount: number
+          discount_label: string
           id: string
           notes: string
           order_number: string
           payment_method: string
           phone: string
+          phone_digits: string | null
           status: Database["public"]["Enums"]["order_status"]
+          stock_taken: boolean
           subtotal: number
           total: number
           tracking_number: string
@@ -120,16 +125,20 @@ export type Database = {
           address: string
           admin_note?: string
           city: string
+          coupon_code?: string
           courier?: string
           created_at?: string
           customer_name: string
           delivery_fee?: number
+          discount?: number
+          discount_label?: string
           id?: string
           notes?: string
           order_number?: string
           payment_method?: string
           phone: string
           status?: Database["public"]["Enums"]["order_status"]
+          stock_taken?: boolean
           subtotal: number
           total: number
           tracking_number?: string
@@ -140,16 +149,20 @@ export type Database = {
           address?: string
           admin_note?: string
           city?: string
+          coupon_code?: string
           courier?: string
           created_at?: string
           customer_name?: string
           delivery_fee?: number
+          discount?: number
+          discount_label?: string
           id?: string
           notes?: string
           order_number?: string
           payment_method?: string
           phone?: string
           status?: Database["public"]["Enums"]["order_status"]
+          stock_taken?: boolean
           subtotal?: number
           total?: number
           tracking_number?: string
@@ -292,32 +305,94 @@ export type Database = {
       }
       store_settings: {
         Row: {
+          announcement_enabled: boolean
+          announcement_text: string
           contact_email: string
           contact_number: string
+          delivery_estimate: string
           delivery_fee: number
           free_delivery_threshold: number | null
           id: number
+          social_facebook: string
+          social_instagram: string
+          social_tiktok: string
           store_address: string
           updated_at: string
         }
         Insert: {
+          announcement_enabled?: boolean
+          announcement_text?: string
           contact_email?: string
           contact_number?: string
+          delivery_estimate?: string
           delivery_fee?: number
           free_delivery_threshold?: number | null
           id?: number
+          social_facebook?: string
+          social_instagram?: string
+          social_tiktok?: string
           store_address?: string
           updated_at?: string
         }
         Update: {
+          announcement_enabled?: boolean
+          announcement_text?: string
           contact_email?: string
           contact_number?: string
+          delivery_estimate?: string
           delivery_fee?: number
           free_delivery_threshold?: number | null
           id?: number
+          social_facebook?: string
+          social_instagram?: string
+          social_tiktok?: string
           store_address?: string
           updated_at?: string
         }
+        Relationships: []
+      }
+      order_messages: {
+        Row: { body: string; created_at: string; id: string; order_id: string }
+        Insert: { body: string; created_at?: string; id?: string; order_id: string }
+        Update: { body?: string; created_at?: string; id?: string; order_id?: string }
+        Relationships: [
+          { foreignKeyName: "order_messages_order_id_fkey"; columns: ["order_id"]; isOneToOne: false; referencedRelation: "orders"; referencedColumns: ["id"] },
+        ]
+      }
+      coupons: {
+        Row: { code: string; created_at: string; ends_at: string | null; id: string; is_active: boolean; kind: string; max_discount: number | null; min_order: number; note: string; owner_user_id: string | null; per_customer_limit: number; starts_at: string | null; usage_limit: number | null; value: number }
+        Insert: { code: string; created_at?: string; ends_at?: string | null; id?: string; is_active?: boolean; kind: string; max_discount?: number | null; min_order?: number; note?: string; owner_user_id?: string | null; per_customer_limit?: number; starts_at?: string | null; usage_limit?: number | null; value?: number }
+        Update: { code?: string; created_at?: string; ends_at?: string | null; id?: string; is_active?: boolean; kind?: string; max_discount?: number | null; min_order?: number; note?: string; owner_user_id?: string | null; per_customer_limit?: number; starts_at?: string | null; usage_limit?: number | null; value?: number }
+        Relationships: []
+      }
+      loyalty_tiers: {
+        Row: { color: string; created_at: string; id: string; is_active: boolean; min_orders: number; name: string; reward_kind: string; reward_value: number }
+        Insert: { color?: string; created_at?: string; id?: string; is_active?: boolean; min_orders: number; name: string; reward_kind?: string; reward_value?: number }
+        Update: { color?: string; created_at?: string; id?: string; is_active?: boolean; min_orders?: number; name?: string; reward_kind?: string; reward_value?: number }
+        Relationships: []
+      }
+      marketing_settings: {
+        Row: { id: number; loyalty_enabled: boolean; referral_enabled: boolean; referral_friend_amount: number; referral_reward_amount: number; updated_at: string; welcome_amount: number; welcome_enabled: boolean; welcome_min_order: number }
+        Insert: { id?: number; loyalty_enabled?: boolean; referral_enabled?: boolean; referral_friend_amount?: number; referral_reward_amount?: number; updated_at?: string; welcome_amount?: number; welcome_enabled?: boolean; welcome_min_order?: number }
+        Update: { id?: number; loyalty_enabled?: boolean; referral_enabled?: boolean; referral_friend_amount?: number; referral_reward_amount?: number; updated_at?: string; welcome_amount?: number; welcome_enabled?: boolean; welcome_min_order?: number }
+        Relationships: []
+      }
+      referral_codes: {
+        Row: { code: string; created_at: string; user_id: string }
+        Insert: { code: string; created_at?: string; user_id: string }
+        Update: { code?: string; created_at?: string; user_id?: string }
+        Relationships: []
+      }
+      referrals: {
+        Row: { code: string; created_at: string; id: string; order_id: string; referrer_user_id: string; status: string }
+        Insert: { code: string; created_at?: string; id?: string; order_id: string; referrer_user_id: string; status?: string }
+        Update: { code?: string; created_at?: string; id?: string; order_id?: string; referrer_user_id?: string; status?: string }
+        Relationships: []
+      }
+      wishlist: {
+        Row: { created_at: string; sku: string; user_id: string }
+        Insert: { created_at?: string; sku: string; user_id: string }
+        Update: { created_at?: string; sku?: string; user_id?: string }
         Relationships: []
       }
       user_roles: {
@@ -353,7 +428,11 @@ export type Database = {
         }
         Returns: boolean
       }
-      place_order: { Args: { _customer: Json; _items: Json }; Returns: string }
+      place_order: { Args: { _customer: Json; _items: Json; _coupon?: string | null }; Returns: string }
+      quote_order: { Args: { _items: Json; _coupon?: string | null; _phone?: string | null }; Returns: Json }
+      my_referral_code: { Args: Record<PropertyKey, never>; Returns: string }
+      claim_order: { Args: { _number: string; _phone: string }; Returns: boolean }
+      cancel_order: { Args: { _number: string; _phone?: string | null }; Returns: boolean }
       track_order: { Args: { _number: string; _phone: string }; Returns: Json }
     }
     Enums: {

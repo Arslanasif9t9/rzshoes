@@ -1,8 +1,8 @@
 import { createFileRoute, Link, notFound, redirect, useNavigate } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
 import { ArrowLeft, Check, Pause, Play, ShoppingBag, Truck } from 'lucide-react';
-import { toast } from 'sonner';
-import { addToCart } from '@/lib/cart';
+import { addProductToBag } from '@/lib/bag-ui';
+import { WishlistButton } from '@/components/wishlist-button';
 import { useStore } from '@/lib/store-settings';
 import { productWhatsAppUrl } from '@/lib/catalog';
 import { fetchProducts, lookupProduct, productPath } from '@/lib/products';
@@ -39,11 +39,10 @@ function ProductDetail() {
   const [origin, setOrigin] = useState('');
   const navigate = useNavigate();
   const store = useStore();
-  function addBag(thenCheckout = false) {
-    if (!size) { toast.error('Please select your size first.'); return; }
-    addToCart({ sku: product.id, slug: product.slug, name: product.name, image: product.image, price: product.price, size });
-    if (thenCheckout) { navigate({ to: '/checkout' }); return; }
-    toast.success('Added to your bag', { action: { label: 'View bag', onClick: () => navigate({ to: '/cart' }) } });
+  const soldOut = product.stock <= 0;
+  function addBag(el: Element | null, thenCheckout = false) {
+    if (!addProductToBag(product, { size, from: el })) return;
+    if (thenCheckout) navigate({ to: '/checkout' });
   }
   useEffect(() => { setOrigin(window.location.origin); setSize(''); }, [product.slug]);
   const enquiry = productWhatsAppUrl(product, { size, number: store.contact_number, ...(origin ? { link: `${origin}${productPath(product)}` } : {}) });
@@ -64,11 +63,14 @@ function ProductDetail() {
         {product.id && <p className="mt-3 text-xs text-muted-foreground">PRODUCT ID · {product.id}</p>}
         <div className="mt-6 flex items-baseline gap-4"><strong className="text-2xl font-medium text-primary">Rs. {product.price.toLocaleString('en-PK')}</strong>{product.oldPrice && <s className="text-sm text-muted-foreground">Rs. {product.oldPrice.toLocaleString('en-PK')}</s>}</div>
         <p className="mt-5 max-w-md text-sm leading-7 text-muted-foreground">{product.description ?? `A statement pair from the R.Z Shoes ${product.category.toLowerCase()} collection. A closer look at the details, a new favourite for your wardrobe.`}</p>
-        <div className="mt-7 border-y border-border py-6"><div className="flex items-center justify-between"><p className="text-xs font-semibold">PREFERRED SIZE</p><span className="text-[11px] text-muted-foreground">EU sizing</span></div><div className="mt-3 flex flex-wrap gap-2">{['36','37','38','39','40','41'].map(value => <Button key={value} variant={size === value ? 'default' : 'outline'} className="size-10" aria-pressed={size === value} onClick={() => setSize(value)}>{value}</Button>)}</div><p className="mt-3 text-xs text-muted-foreground">Select your size, then add the pair to your bag.</p></div>
-        <Button className="mt-6 h-12 w-full rounded-none text-xs" onClick={() => addBag()}><ShoppingBag /> ADD TO BAG</Button>
-        <Button variant="outline" className="mt-3 h-12 w-full rounded-none text-xs" onClick={() => addBag(true)}>BUY NOW</Button>
+        {product.sizes.length > 0 && <div className="mt-7 border-t border-border pt-6"><div className="flex items-center justify-between"><p className="text-xs font-semibold">SIZE <span className="font-normal text-muted-foreground">(optional)</span></p><span className="text-[11px] text-muted-foreground">EU sizing</span></div><div className="mt-3 flex flex-wrap gap-2">{product.sizes.map(value => <Button key={value} variant={size === value ? 'default' : 'outline'} className="size-10" aria-pressed={size === value} onClick={() => setSize(size === value ? '' : value)}>{value}</Button>)}</div><p className="mt-3 text-xs text-muted-foreground">Not sure? Skip it. You can pick a size later in your bag, or tell us when we call to confirm.</p></div>}
+        {soldOut ? <p className="mt-6 border border-destructive/50 p-3 text-center text-sm text-destructive">Sold out. Save it to your wishlist and check back soon.</p> : product.stock <= 5 && <p className="mt-5 text-xs font-semibold text-destructive">Only {product.stock} left</p>}
+        <div className="mt-6 border-t border-border" />
+        <Button className="mt-6 h-12 w-full rounded-none text-xs" disabled={soldOut} onClick={(e) => addBag(e.currentTarget)}><ShoppingBag /> {soldOut ? 'SOLD OUT' : 'ADD TO BAG'}</Button>
+        <Button variant="outline" className="mt-3 h-12 w-full rounded-none text-xs" disabled={soldOut} onClick={(e) => addBag(e.currentTarget, true)}>BUY NOW</Button>
+        <div className="mt-3 flex justify-center"><span className="inline-flex items-center gap-2 text-xs text-muted-foreground"><WishlistButton sku={product.id} name={product.name} className="border border-border" /> Save to wishlist</span></div>
         <p className="mt-4 text-center text-xs text-muted-foreground">Questions about this pair? <a href={enquiry} target="_blank" rel="noreferrer" className="text-primary underline">Chat with us on WhatsApp</a></p>
-        <div className="mt-5 flex flex-wrap gap-5 text-xs text-muted-foreground"><span className="flex items-center gap-2"><Truck className="size-4 text-primary" /> Delivery across Pakistan</span><span className="flex items-center gap-2"><Check className="size-4 text-primary" /> Cash on delivery</span></div>
+        <div className="mt-5 flex flex-wrap gap-5 text-xs text-muted-foreground"><span className="flex items-center gap-2"><Truck className="size-4 text-primary" /> Delivery across Pakistan{store.delivery_estimate ? ` · ${store.delivery_estimate}` : ''}</span><span className="flex items-center gap-2"><Check className="size-4 text-primary" /> Cash on delivery</span></div>
         <dl className="mt-8 grid grid-cols-2 gap-4 border-t border-border pt-6 text-sm"><div><dt className="text-xs text-muted-foreground">Collection</dt><dd className="mt-2">{product.category}</dd></div>{product.id && <div><dt className="text-xs text-muted-foreground">Style reference</dt><dd className="mt-2">{product.id}</dd></div>}</dl>
       </Reveal>
     </section>

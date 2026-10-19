@@ -14,6 +14,8 @@ export type ProductRow = {
   sale_price: number | null;
   is_new: boolean;
   is_best_seller: boolean;
+  sizes: string[];
+  stock_quantity: number;
   categories: { name: string } | null;
   product_images: { image_url: string; sort_order: number }[];
 };
@@ -37,6 +39,8 @@ export function mapProductRow(row: ProductRow): Product {
     isNew: row.is_new,
     isBestSeller: row.is_best_seller,
     onSale,
+    sizes: row.sizes ?? [],
+    stock: row.stock_quantity ?? 0,
   };
 }
 
@@ -72,7 +76,7 @@ export function lookupProduct(products: Product[], param: string): ProductLookup
 export async function fetchProducts(): Promise<Product[]> {
   const { data, error } = await supabase
     .from("products")
-    .select("sku, slug, name, description, price, sale_price, is_new, is_best_seller, categories(name), product_images(image_url, sort_order)")
+    .select("sku, slug, name, description, price, sale_price, is_new, is_best_seller, sizes, stock_quantity, categories(name), product_images(image_url, sort_order)")
     .eq("is_published", true)
     .order("created_at", { ascending: false })
     .order("sku", { ascending: true })

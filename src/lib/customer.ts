@@ -2,6 +2,7 @@ import { queryOptions } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 import type { OrderWithItems } from "@/lib/admin-orders";
+import { takePendingClaim } from "@/lib/last-order";
 
 export type Profile = Pick<Tables<"profiles">, "full_name" | "phone" | "city" | "address">;
 export const EMPTY_PROFILE: Profile = { full_name: "", phone: "", city: "", address: "" };
@@ -28,10 +29,24 @@ export const customerOrdersQuery = (userId: string) =>
     queryFn: async () => {
       const { data, error } = await supabase
         .from("orders")
-        .select("*, order_items(*), order_status_history(*)")
+        .select("*, order_items(*), order_status_history(*), order_messages(*)")
         .eq("user_id", userId)
         .order("created_at", { ascending: false });
       if (error) throw error;
       return data as OrderWithItems[];
     },
   });
+
+/** Links the order a guest placed just before creating an account (needs the order number and phone, like tracking). */
+export async function claimPendingOrder(): Promise<boolean> {
+  const pending = takePendingClaim();
+  if (!pending) return false;
+  const { data } = await supabase.rpc("claim_order", { _number: pending.number, _phone: pending.phone });
+  return data === true;
+}
+
+/** "Add an older order": the same proof as tracking (order number + phone). */
+export async function claimOrder(number: string, phone: string): Promise<boolean> {
+  const { data, error } = await supabase.rpc("claim_order", { _number: number.trim(), _phone: phone.trim() });
+  return !error && data === true;
+}

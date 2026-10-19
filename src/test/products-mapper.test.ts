@@ -11,6 +11,8 @@ const base: ProductRow = {
   sale_price: null,
   is_new: false,
   is_best_seller: false,
+  sizes: ["38", "39"],
+  stock_quantity: 4,
   categories: { name: "Heels" },
   product_images: [{ image_url: "/products/gold-crystal-heel.jpg", sort_order: 0 }],
 };
@@ -27,6 +29,8 @@ describe("mapProductRow", () => {
       isNew: false,
       isBestSeller: false,
       onSale: false,
+      sizes: ["38", "39"],
+      stock: 4,
     });
   });
 

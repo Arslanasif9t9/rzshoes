@@ -10,6 +10,12 @@ export type StoreSettings = {
   contact_number: string;
   contact_email: string;
   store_address: string;
+  delivery_estimate: string;
+  announcement_enabled: boolean;
+  announcement_text: string;
+  social_facebook: string;
+  social_instagram: string;
+  social_tiktok: string;
 };
 
 export const DEFAULT_STORE: StoreSettings = {
@@ -18,6 +24,12 @@ export const DEFAULT_STORE: StoreSettings = {
   contact_number: whatsappNumber,
   contact_email: "rzshoes.pk@gmail.com",
   store_address: "R.Z Shoes, Khajoor Wali Gali, Narowal, Punjab, Pakistan",
+  delivery_estimate: "3-5 working days",
+  announcement_enabled: false,
+  announcement_text: "",
+  social_facebook: "",
+  social_instagram: "",
+  social_tiktok: "",
 };
 
 /** Never throws: if the database is unreachable the site falls back to the defaults. */
@@ -25,10 +37,14 @@ export async function fetchStoreSettings(): Promise<StoreSettings> {
   try {
     const { data, error } = await supabase
       .from("store_settings")
-      .select("delivery_fee, free_delivery_threshold, contact_number, contact_email, store_address")
+      .select("delivery_fee, free_delivery_threshold, contact_number, contact_email, store_address, delivery_estimate, announcement_enabled, announcement_text, social_facebook, social_instagram, social_tiktok")
       .eq("id", 1)
       .maybeSingle();
-    return error || !data ? DEFAULT_STORE : data;
+    // A database that has not had the latest SQL yet simply falls back to the defaults for the new fields.
+    if (!error && data) return { ...DEFAULT_STORE, ...data };
+    // The database may not have the newest columns yet: retry with the original ones.
+    const basic = await supabase.from("store_settings").select("delivery_fee, free_delivery_threshold, contact_number, contact_email, store_address").eq("id", 1).maybeSingle();
+    return basic.error || !basic.data ? DEFAULT_STORE : { ...DEFAULT_STORE, ...basic.data };
   } catch {
     return DEFAULT_STORE;
   }

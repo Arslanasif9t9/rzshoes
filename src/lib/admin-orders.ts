@@ -29,12 +29,13 @@ export const adminOrdersQuery = queryOptions({
 });
 
 export type StatusHistory = Tables<"order_status_history">;
-export type OrderWithItems = Order & { order_items: OrderItem[]; order_status_history: StatusHistory[] };
+export type OrderMessage = Tables<"order_messages">;
+export type OrderWithItems = Order & { order_items: OrderItem[]; order_status_history: StatusHistory[]; order_messages: OrderMessage[] };
 export const adminOrderQuery = (id: string) =>
   queryOptions({
     queryKey: ["admin", "order", id],
     queryFn: async () => {
-      const { data, error } = await supabase.from("orders").select("*, order_items(*), order_status_history(*)").eq("id", id).maybeSingle();
+      const { data, error } = await supabase.from("orders").select("*, order_items(*), order_status_history(*), order_messages(*)").eq("id", id).maybeSingle();
       if (error) throw error;
       return data as OrderWithItems | null;
     },

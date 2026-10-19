@@ -19,6 +19,10 @@ export type Product = {
   isNew: boolean;
   isBestSeller: boolean;
   onSale: boolean;
+  /** Sizes the admin enabled for this product (optional for the customer to choose). */
+  sizes: string[];
+  /** Pairs in stock. 0 = sold out. */
+  stock: number;
 };
 
 export const categories = [

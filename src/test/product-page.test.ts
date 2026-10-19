@@ -16,6 +16,8 @@ function makeProduct(overrides: Partial<Product>): Product {
     isNew: false,
     isBestSeller: false,
     onSale: true,
+    sizes: [],
+    stock: 5,
     ...overrides,
   };
 }
