@@ -1,12 +1,13 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, Check, CheckCheck, ImagePlus, Loader2, MessageCircle, Search, Send } from "lucide-react";
+import { ArrowLeft, Ban, Check, CheckCheck, ImagePlus, Loader2, MessageCircle, Search, Send } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { adminChatsQuery, chatMessagesQuery, type AdminChat } from "@/lib/admin-support";
 import { photoUrl, timeLabel, uploadPhoto } from "@/lib/support";
 import { toDigits, useStore, waUrl } from "@/lib/store-settings";
+import { ChatImage, PendingPhoto } from "@/components/chat-image";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -71,6 +72,7 @@ function Conversation({ chat, onBack, onChanged }: { chat: AdminChat; onBack: ()
   const msgs = useQuery(chatMessagesQuery(chat.id));
   const [text, setText] = useState("");
   const [photo, setPhoto] = useState("");
+  const [preview, setPreview] = useState("");
   const [busy, setBusy] = useState(false);
   const [up, setUp] = useState(false);
   const file = useRef<HTMLInputElement>(null);
@@ -93,7 +95,8 @@ function Conversation({ chat, onBack, onChanged }: { chat: AdminChat; onBack: ()
   async function pick(f: File | undefined) {
     if (!f) return;
     setUp(true);
-    try { setPhoto(await uploadPhoto(f)); } catch (e) { toast.error(e instanceof Error ? e.message : "Upload failed"); }
+    setPreview(URL.createObjectURL(f));
+    try { setPhoto(await uploadPhoto(f)); } catch (e) { setPreview(""); toast.error(e instanceof Error ? e.message : "Upload failed"); }
     setUp(false);
     if (file.current) file.current.value = "";
   }
@@ -104,14 +107,21 @@ function Conversation({ chat, onBack, onChanged }: { chat: AdminChat; onBack: ()
     const { error } = await supabase.from("support_messages").insert({ chat_id: chat.id, sender: "admin", body: text.trim(), image_path: photo });
     setBusy(false);
     if (error) { toast.error(error.message); return; }
-    setText(""); setPhoto("");
+    setText(""); setPhoto(""); setPreview("");
     void qc.invalidateQueries({ queryKey: ["admin", "chat-messages", chat.id] });
+    onChanged();
+  }
+  async function setBlocked(blocked: boolean) {
+    const q = supabase.from("support_chats").update(blocked ? { blocked, status: "closed" } : { blocked });
+    const { error } = await (chat.phone_digits ? q.eq("phone_digits", chat.phone_digits) : q.eq("id", chat.id));
+    if (error) { toast.error(error.message); return; }
+    toast.success(blocked ? "Customer blocked" : "Customer unblocked");
     onChanged();
   }
   async function setStatus(status: "open" | "closed") {
     const { error } = await supabase.from("support_chats").update({ status }).eq("id", chat.id);
     if (error) { toast.error(error.message); return; }
-    toast.success(status === "closed" ? "Chat closed" : "Chat reopened");
+    toast.success(status === "closed" ? "Marked as done" : "Chat reopened");
     onChanged();
   }
   const ping = waUrl(toDigits(chat.phone), `Assalam o Alaikum ${chat.customer_name}, we have replied to your message in the R.Z Shoes website chat. Please open the chat button on rzshoes.lovable.app to read it.`);
@@ -121,11 +131,12 @@ function Conversation({ chat, onBack, onChanged }: { chat: AdminChat; onBack: ()
       <div className="flex flex-wrap items-center gap-2 border-b border-border p-3">
         <Button variant="ghost" size="icon" className="md:hidden" aria-label="Back to chats" onClick={onBack}><ArrowLeft /></Button>
         <div className="min-w-0 flex-1">
-          <p className="truncate font-medium">{chat.customer_name} <span className="text-xs font-normal text-muted-foreground">{chat.phone} · {chat.user_id ? "Signed-in customer" : "Guest"}</span></p>
+          <p className="truncate font-medium">{chat.customer_name} <span className="text-xs font-normal text-muted-foreground">{chat.phone} · {chat.user_id ? "Signed-in customer" : "Guest"}</span>{chat.blocked && <span className="ml-2 rounded bg-destructive px-1.5 py-0.5 text-[10px] font-bold text-white">BLOCKED</span>}</p>
           <p className="truncate text-xs text-muted-foreground">{[chat.topic, chat.product_name && `Product: ${chat.product_name} (${chat.product_sku})`, chat.order_number && `Order: ${chat.order_number}`].filter(Boolean).join(" · ") || "No topic"}</p>
         </div>
         <Button asChild size="sm" variant="outline"><a href={ping} target="_blank" rel="noreferrer"><MessageCircle /> WhatsApp ping</a></Button>
-        {chat.status === "open" ? <Button size="sm" variant="outline" onClick={() => setStatus("closed")}>Close chat</Button> : <Button size="sm" variant="outline" onClick={() => setStatus("open")}>Reopen</Button>}
+        {chat.status === "open" ? <Button size="sm" variant="outline" onClick={() => setStatus("closed")}><Check /> Done</Button> : <Button size="sm" variant="outline" onClick={() => setStatus("open")}>Reopen</Button>}
+        {chat.blocked ? <Button size="sm" variant="outline" onClick={() => setBlocked(false)}>Unblock</Button> : <Button size="sm" variant="outline" className="text-destructive" onClick={() => { if (window.confirm(`Block ${chat.customer_name} (${chat.phone})? They will not be able to send any more messages.`)) void setBlocked(true); }}><Ban /> Block</Button>}
       </div>
       <div className="flex-1 space-y-2 overflow-y-auto bg-secondary/40 p-4">
         {msgs.isLoading && <Loader2 className="mx-auto size-5 animate-spin text-primary" />}
@@ -135,7 +146,7 @@ function Conversation({ chat, onBack, onChanged }: { chat: AdminChat; onBack: ()
           return (
             <div key={m.id} className={`flex ${mine ? "justify-end" : "justify-start"}`}>
               <div className={`max-w-[80%] rounded-lg p-2.5 text-sm shadow-sm ${mine ? "rounded-tr-none bg-primary text-primary-foreground" : "rounded-tl-none bg-card"}`}>
-                {m.image_path && <a href={photoUrl(m.image_path)} target="_blank" rel="noreferrer"><img src={photoUrl(m.image_path)} alt="Customer photo" loading="lazy" className="mb-1 max-h-60 rounded" /></a>}
+                {m.image_path && <ChatImage src={photoUrl(m.image_path)} alt="Chat photo" />}
                 {m.body && <p className="whitespace-pre-wrap break-words">{m.body}</p>}
                 <p className={`mt-1 flex items-center justify-end gap-1 text-[10px] ${mine ? "opacity-80" : "text-muted-foreground"}`}>{timeLabel(m.created_at)}{mine && (seen ? <CheckCheck className="size-3.5 text-sky-300" aria-label="Seen" /> : <Check className="size-3.5 opacity-70" aria-label="Sent" />)}</p>
               </div>
@@ -146,7 +157,7 @@ function Conversation({ chat, onBack, onChanged }: { chat: AdminChat; onBack: ()
       </div>
       <form onSubmit={send} className="border-t border-border p-3">
         {quick.length > 0 && <div className="mb-2 flex gap-2 overflow-x-auto pb-1">{quick.map((r) => <button key={r} type="button" onClick={() => setText(r)} className="shrink-0 rounded-full border border-border px-3 py-1 text-xs text-muted-foreground hover:text-primary">{r.length > 38 ? `${r.slice(0, 36)}…` : r}</button>)}</div>}
-        {photo && <p className="mb-1 flex items-center gap-2 text-xs text-primary"><Check className="size-3.5" /> Photo ready <button type="button" className="text-muted-foreground underline" onClick={() => setPhoto("")}>remove</button></p>}
+        {preview && <PendingPhoto preview={preview} uploading={up} onRemove={() => { setPhoto(""); setPreview(""); }} />}
         <div className="flex items-end gap-2">
           <input ref={file} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={(e) => void pick(e.target.files?.[0])} />
           <Button type="button" variant="ghost" size="icon" aria-label="Attach photo" disabled={up} onClick={() => file.current?.click()}>{up ? <Loader2 className="animate-spin" /> : <ImagePlus />}</Button>

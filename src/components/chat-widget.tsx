@@ -9,6 +9,7 @@ import {
   adoptChat, chatQuery, closeChat, forgetChat, initChat, myChatsQuery, openChat, photoUrl, readWho, sendChatMessage, startChat, timeLabel, TOPICS, uploadPhoto, useChatUi,
   type ChatData, type ChatMessage,
 } from "@/lib/support";
+import { ChatImage, PendingPhoto } from "@/components/chat-image";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -69,7 +70,6 @@ function ChatWindow() {
           <p className="text-sm font-bold leading-tight">R.Z Shoes Support</p>
           <p className="truncate text-[11px] opacity-80">{data?.product_name ? `About: ${data.product_name}` : data?.order_number ? `About order ${data.order_number}` : "We reply as soon as we can"}</p>
         </div>
-        {data && <button type="button" onClick={forgetChat} className="rounded-full border border-primary-foreground/40 px-2.5 py-1 text-[11px] font-semibold hover:bg-black/15">New chat</button>}
         <button type="button" aria-label="Close chat" onClick={closeChat} className="grid size-8 place-items-center rounded-full hover:bg-black/15"><X className="size-4" /></button>
       </header>
       {stored && !data && chat.isLoading ? <div className="grid flex-1 place-items-center"><Loader2 className="size-5 animate-spin text-primary" /></div>
@@ -87,6 +87,7 @@ function StartForm({ greeting }: { greeting: string }) {
   const [topic, setTopic] = useState("");
   const [body, setBody] = useState("");
   const [photo, setPhoto] = useState("");
+  const [preview, setPreview] = useState("");
   const [busy, setBusy] = useState(false);
   const [up, setUp] = useState(false);
   const [ctx, setCtx] = useState(ui.context);
@@ -107,7 +108,8 @@ function StartForm({ greeting }: { greeting: string }) {
   async function pick(f: File | undefined) {
     if (!f) return;
     setUp(true);
-    try { setPhoto(await uploadPhoto(f)); } catch (e) { toast.error(e instanceof Error ? e.message : "Upload failed"); }
+    setPreview(URL.createObjectURL(f));
+    try { setPhoto(await uploadPhoto(f)); } catch (e) { setPreview(""); toast.error(e instanceof Error ? e.message : "Upload failed"); }
     setUp(false);
     if (file.current) file.current.value = "";
   }
@@ -132,7 +134,7 @@ function StartForm({ greeting }: { greeting: string }) {
         <Input required inputMode="tel" maxLength={30} placeholder="Phone number" aria-label="Phone number" value={phone} onChange={(e) => setPhone(e.target.value)} />
       </div>
       <Textarea className="mt-2" rows={4} maxLength={2000} placeholder="Write your message" aria-label="Message" value={body} onChange={(e) => setBody(e.target.value)} />
-      {photo && <p className="mt-2 flex items-center gap-2 text-xs text-primary"><Check className="size-3.5" /> Photo attached <button type="button" className="text-muted-foreground underline" onClick={() => setPhoto("")}>remove</button></p>}
+      {preview && <div className="mt-2"><PendingPhoto preview={preview} uploading={up} onRemove={() => { setPhoto(""); setPreview(""); }} /></div>}
       <div className="mt-3 flex items-center gap-2">
         <input ref={file} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={(e) => void pick(e.target.files?.[0])} />
         <Button type="button" variant="outline" size="sm" disabled={up} onClick={() => file.current?.click()}>{up ? <Loader2 className="animate-spin" /> : <ImagePlus />} Photo</Button>
@@ -153,6 +155,7 @@ function Conversation({ data, greeting, away, onSent }: { data: ChatData; greeti
   const stored = ui.stored!;
   const [text, setText] = useState("");
   const [photo, setPhoto] = useState("");
+  const [preview, setPreview] = useState("");
   const [busy, setBusy] = useState(false);
   const [up, setUp] = useState(false);
   const file = useRef<HTMLInputElement>(null);
@@ -164,7 +167,8 @@ function Conversation({ data, greeting, away, onSent }: { data: ChatData; greeti
   async function pick(f: File | undefined) {
     if (!f) return;
     setUp(true);
-    try { setPhoto(await uploadPhoto(f)); } catch (e) { toast.error(e instanceof Error ? e.message : "Upload failed"); }
+    setPreview(URL.createObjectURL(f));
+    try { setPhoto(await uploadPhoto(f)); } catch (e) { setPreview(""); toast.error(e instanceof Error ? e.message : "Upload failed"); }
     setUp(false);
     if (file.current) file.current.value = "";
   }
@@ -174,7 +178,7 @@ function Conversation({ data, greeting, away, onSent }: { data: ChatData; greeti
     setBusy(true);
     try {
       await sendChatMessage(stored, text.trim(), photo);
-      setText(""); setPhoto("");
+      setText(""); setPhoto(""); setPreview("");
       onSent();
     } catch (err) { toast.error(err instanceof Error ? err.message : "Could not send"); }
     setBusy(false);
@@ -188,7 +192,7 @@ function Conversation({ data, greeting, away, onSent }: { data: ChatData; greeti
           return (
             <div key={m.id} className={`flex ${mine ? "justify-end" : "justify-start"}`}>
               <div className={`max-w-[85%] rounded-lg p-2.5 text-sm shadow-sm ${mine ? "rounded-tr-none bg-primary text-primary-foreground" : "rounded-tl-none bg-card"}`}>
-                {m.image_path && <a href={photoUrl(m.image_path)} target="_blank" rel="noreferrer"><img src={photoUrl(m.image_path)} alt="Sent photo" loading="lazy" className="mb-1 max-h-56 rounded" /></a>}
+                {m.image_path && <ChatImage src={photoUrl(m.image_path)} alt="Sent photo" />}
                 {m.body && <p className="whitespace-pre-wrap break-words">{m.body}</p>}
                 <p className={`mt-1 flex items-center justify-end gap-1 text-[10px] ${mine ? "opacity-80" : "text-muted-foreground"}`}>{timeLabel(m.created_at)}{mine && <Tick m={m} seenAt={data.admin_read_at} />}</p>
               </div>
@@ -198,16 +202,16 @@ function Conversation({ data, greeting, away, onSent }: { data: ChatData; greeti
         {!hasTeamReply && data.messages.length > 0 && <p className="mx-auto max-w-[90%] rounded-lg bg-card/80 p-2 text-center text-[11px] text-muted-foreground">{away}</p>}
         <div ref={end} />
       </div>
-      {data.status === "closed" && <p className="border-t border-border bg-card px-3 py-2 text-center text-[11px] text-muted-foreground">This chat was closed by our team. Send a message to open it again.</p>}
-      <form onSubmit={send} className="border-t border-border bg-card p-2">
-        {photo && <p className="mb-1 flex items-center gap-2 px-1 text-xs text-primary"><Check className="size-3.5" /> Photo ready <button type="button" className="text-muted-foreground underline" onClick={() => setPhoto("")}>remove</button></p>}
+      {data.status === "closed" && !data.blocked && <p className="border-t border-border bg-card px-3 py-2 text-center text-[11px] text-muted-foreground">This chat was closed by our team. Send a message to open it again.</p>}
+      {data.blocked ? <p className="border-t border-border bg-card px-3 py-4 text-center text-xs text-muted-foreground">You can no longer send messages in this chat. Please call or WhatsApp us if you need help.</p> : <form onSubmit={send} className="border-t border-border bg-card p-2">
+        {preview && <PendingPhoto preview={preview} uploading={up} onRemove={() => { setPhoto(""); setPreview(""); }} />}
         <div className="flex items-end gap-2">
           <input ref={file} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={(e) => void pick(e.target.files?.[0])} />
           <Button type="button" variant="ghost" size="icon" aria-label="Attach photo" disabled={up} onClick={() => file.current?.click()}>{up ? <Loader2 className="animate-spin" /> : <ImagePlus />}</Button>
           <Textarea rows={1} maxLength={2000} placeholder="Type a message" aria-label="Message" value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); e.currentTarget.form?.requestSubmit(); } }} className="min-h-10 flex-1 resize-none" />
           <Button type="submit" size="icon" aria-label="Send" disabled={busy || up || (!text.trim() && !photo)}><Send /></Button>
         </div>
-      </form>
+      </form>}
     </>
   );
 }

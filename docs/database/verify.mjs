@@ -1,7 +1,7 @@
 import { PGlite } from "@electric-sql/pglite";
 import { readFileSync } from "node:fs";
 
-// Checks migrations 0000-0006 on a real Postgres engine (PGlite) with stand-ins for Supabase auth/roles/products,
+// Checks migrations 0000-0007 on a real Postgres engine (PGlite) with stand-ins for Supabase auth/roles/products,
 // then tests the security rules (RLS), place_order, track_order, the status-history trigger and the backfill.
 // Run from the repo root:  npm i --no-save @electric-sql/pglite  &&  node docs/database/verify.mjs
 // Update this script whenever a new migration is added. It does not touch the real database.
@@ -42,11 +42,11 @@ const ADMIN = "11111111-1111-4111-8111-111111111111", BUYER = "22222222-2222-422
 for (const f of ["0000_orders.sql", "0001_store_settings.sql"]) await db.exec(readFileSync(MIG + f, "utf8"));
 // an order that exists BEFORE tracking migration (tests the backfill)
 await db.exec(`insert into orders(customer_name,phone,city,address,subtotal,total,status) values ('Old Buyer','0300 1112223','Narowal','Old street 1',1000,1250,'confirmed')`);
-for (const f of ["0002_store_contact.sql", "0003_customer_accounts.sql", "0004_order_tracking.sql", "0005_growth.sql", "0006_support_chat.sql"]) {
+for (const f of ["0002_store_contact.sql", "0003_customer_accounts.sql", "0004_order_tracking.sql", "0005_growth.sql", "0006_support_chat.sql", "0007_chat_block.sql"]) {
   try { await db.exec(readFileSync(MIG + f, "utf8")); check(true, `${f} runs without errors`); }
   catch (e) { check(false, `${f}: ${e.message}`); }
 }
-for (const f of ["0002_store_contact.sql", "0003_customer_accounts.sql", "0004_order_tracking.sql", "0005_growth.sql", "0006_support_chat.sql"]) {
+for (const f of ["0002_store_contact.sql", "0003_customer_accounts.sql", "0004_order_tracking.sql", "0005_growth.sql", "0006_support_chat.sql", "0007_chat_block.sql"]) {
   try { await db.exec(readFileSync(MIG + f, "utf8")); check(true, `${f} can be run a second time without errors`); }
   catch (e) { check(false, `${f} (second run): ${e.message}`); }
 }
@@ -394,14 +394,28 @@ check((await tryq("select support_start('Zed Khan','0303 1112223','hello')")).e,
 await as(null);
 await db.query("update store_settings set chat_enabled = true");
 
-// The single paste-in file (docs/database/run_0002_to_0006.sql) on a fresh database, run twice.
+// ---------------- 0007: block ----------------
+await as("authenticated", ADMIN);
+check((await tryq("update support_chats set blocked = true, status = 'closed' where phone_digits = '3015551234' returning id")).r?.rows.length >= 1, "admin can block a phone number");
+await as("anon");
+check((await tryq("select support_send($1,$2,'after block')", [chatId, tok])).e, "blocked chat cannot send");
+check((await tryq("select support_start('Sara','+92 301 5551234','new chat after block')")).e, "blocked number cannot start a new chat");
+check((await db.query("select support_get($1,$2,false) r", [chatId, tok])).rows[0].r.blocked === true, "customer window learns the chat is blocked");
+await as("authenticated", ADMIN);
+check((await tryq("insert into support_messages(chat_id,sender,body) values ($1,'admin','still allowed') returning id", [chatId])).r?.rows.length === 1, "admin can still write in a blocked chat");
+check((await tryq("update support_chats set blocked = false where phone_digits = '3015551234' returning id")).r?.rows.length >= 1, "admin can unblock");
+await as("anon");
+check(!(await tryq("select support_send($1,$2,'back again')", [chatId, tok])).e, "unblocked number can send again");
+await as(null);
+
+// The single paste-in file (docs/database/run_0002_to_0007.sql) on a fresh database, run twice.
 {
   const db2 = new PGlite();
   await db2.exec(BOOT);
   for (const f of ["0000_orders.sql", "0001_store_settings.sql"]) await db2.exec(readFileSync(MIG + f, "utf8"));
   await db2.exec("insert into orders(customer_name,phone,city,address,subtotal,total,status) values ('Old','0300 1112223','Narowal','Old street 1',1000,1250,'shipped')");
-  const ALL = readFileSync(new URL("./run_0002_to_0006.sql", import.meta.url), "utf8");
-  try { await db2.exec(ALL); await db2.exec(ALL); check(true, "combined run_0002_to_0006.sql runs twice without errors"); }
+  const ALL = readFileSync(new URL("./run_0002_to_0007.sql", import.meta.url), "utf8");
+  try { await db2.exec(ALL); await db2.exec(ALL); check(true, "combined run_0002_to_0007.sql runs twice without errors"); }
   catch (e) { check(false, "combined file: " + e.message); }
   const h = (await db2.query("select status from order_status_history")).rows.map((r) => r.status).sort().join();
   check(h === "pending,shipped", "combined file: backfill is not duplicated by the second run (" + h + ")");

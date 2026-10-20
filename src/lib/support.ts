@@ -8,6 +8,7 @@ export type ChatMessage = { id: string; sender: "customer" | "admin"; body: stri
 export type ChatData = {
   id: string;
   status: "open" | "closed";
+  blocked: boolean;
   unread: number;
   admin_read_at: string | null;
   topic: string;

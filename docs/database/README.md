@@ -1,6 +1,6 @@
 # Database (Lovable Cloud / Supabase, Postgres)
 
-**Easiest:** run the single file `docs/database/run_0002_to_0006.sql` (migrations 0002-0006 combined, safe to run more than once) in the Lovable SQL editor. Otherwise run migrations **in order**. Tables created in Phase 2 (before `0000`) were created through Lovable itself; their shape is in `src/integrations/supabase/types.ts`.
+**Easiest:** run the single file `docs/database/run_0002_to_0007.sql` (migrations 0002-0007 combined, safe to run more than once) in the Lovable SQL editor. Otherwise run migrations **in order**. Tables created in Phase 2 (before `0000`) were created through Lovable itself; their shape is in `src/integrations/supabase/types.ts`.
 
 ## Migration log
 | File | What it does | Status |
@@ -8,15 +8,16 @@
 | (Phase 2, via Lovable) | `categories`, `products`, `product_images`, `user_roles`, `app_role` enum, `has_role()`, `set_updated_at()`, `product-images` storage bucket, RLS | applied |
 | `0000_orders.sql` | `order_status` enum, `order_number_seq` (starts 1001), `orders`, `order_items`, `place_order()` v1 | applied |
 | `0001_store_settings.sql` | `store_settings` single row (delivery fee 250, free from 5000), `place_order()` v2 reads it | applied |
-| `0002_store_contact.sql` | adds `contact_number`, `contact_email`, `store_address` to `store_settings` | in `run_0002_to_0006.sql`; pending until owner runs it |
-| `0003_customer_accounts.sql` | `profiles`, `orders.user_id`, customer read policies, `place_order()` v3 (stores `auth.uid()`) | in `run_0002_to_0006.sql`; pending until owner runs it |
-| `0004_order_tracking.sql` | `orders.courier/tracking_number`, `order_status_history` + trigger, `track_order()` | in `run_0002_to_0006.sql`; pending until owner runs it |
-| `0005_growth.sql` | stock control, `order_messages`, `coupons`, `loyalty_tiers`, `marketing_settings`, `referral_codes`, `referrals`, `wishlist`, discount columns on `orders`, `quote_order()`, `place_order()` v4, `claim_order()`, `cancel_order()`, `my_referral_code()`, triggers (restock on cancel, referral reward), `track_order()` v2, announcement + social + delivery-time settings | in `run_0002_to_0006.sql`; pending until owner runs it |
-| `0006_support_chat.sql` | `support_chats`, `support_messages`, storage bucket `support`, `support_start()`, `support_send()`, `support_get()`, counter trigger, chat on/off + texts in `store_settings` | in `run_0002_to_0006.sql`; pending until owner runs it |
+| `0002_store_contact.sql` | adds `contact_number`, `contact_email`, `store_address` to `store_settings` | in `run_0002_to_0007.sql`; pending until owner runs it |
+| `0003_customer_accounts.sql` | `profiles`, `orders.user_id`, customer read policies, `place_order()` v3 (stores `auth.uid()`) | in `run_0002_to_0007.sql`; pending until owner runs it |
+| `0004_order_tracking.sql` | `orders.courier/tracking_number`, `order_status_history` + trigger, `track_order()` | in `run_0002_to_0007.sql`; pending until owner runs it |
+| `0005_growth.sql` | stock control, `order_messages`, `coupons`, `loyalty_tiers`, `marketing_settings`, `referral_codes`, `referrals`, `wishlist`, discount columns on `orders`, `quote_order()`, `place_order()` v4, `claim_order()`, `cancel_order()`, `my_referral_code()`, triggers (restock on cancel, referral reward), `track_order()` v2, announcement + social + delivery-time settings | in `run_0002_to_0007.sql`; pending until owner runs it |
+| `0006_support_chat.sql` | `support_chats`, `support_messages`, storage bucket `support`, `support_start()`, `support_send()`, `support_get()`, counter trigger, chat on/off + texts in `store_settings` | in `run_0002_to_0007.sql`; pending until owner runs it |
+| `0007_chat_block.sql` | `support_chats.blocked`, triggers that stop a blocked phone from chatting, `support_get()` returns `blocked` | in `run_0002_to_0007.sql`; pending until owner runs it |
 
 After running a file, change its Status here.
 
-**Verification:** migrations 0000-0006 were run end to end on a local Postgres engine (PGlite) with 100+ checks (RLS, ordering, tracking, history trigger, backfill, delivery rule). Re-run with `node docs/database/verify.mjs` after changing any migration.
+**Verification:** migrations 0000-0007 were run end to end on a local Postgres engine (PGlite) with 100+ checks (RLS, ordering, tracking, history trigger, backfill, delivery rule). Re-run with `node docs/database/verify.mjs` after changing any migration.
 
 ## Tables
 - `categories(id, name, slug, sort_order)`; `products(id, sku, slug, name, description, price, sale_price, stock_quantity, sizes, colors, is_published, is_featured, is_new, is_best_seller, category_id, seo_*)`; `product_images(id, product_id, image_url, storage_path, sort_order, alt_text)`.

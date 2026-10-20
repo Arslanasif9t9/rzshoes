@@ -3,7 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 
 export type AdminChat = Omit<Tables<"support_chats">, "token">;
-const COLS = "id, user_id, customer_name, phone, phone_digits, topic, product_sku, product_name, order_number, status, unread_admin, unread_customer, admin_read_at, customer_read_at, last_sender, last_message_at, created_at";
+const COLS = "id, user_id, customer_name, blocked, phone, phone_digits, topic, product_sku, product_name, order_number, status, unread_admin, unread_customer, admin_read_at, customer_read_at, last_sender, last_message_at, created_at";
 
 export const adminChatsQuery = queryOptions({
   queryKey: ["admin", "chats"],

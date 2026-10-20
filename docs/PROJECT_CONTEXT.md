@@ -5,7 +5,7 @@ Live: https://rzshoes.lovable.app · Repo: `Arslanasif9t9/rzshoes` · Built on L
 
 ## How we work (important)
 - Lovable credits ran out, so work continues **by hand**: the assistant sends a zip of changed files and SQL files.
-  1. Run the SQL (currently the single combined, re-runnable file `docs/database/run_0002_to_0006.sql`) in the **Lovable SQL editor** (backend). Never change the database any other way.
+  1. Run the SQL (currently the single combined, re-runnable file `docs/database/run_0002_to_0007.sql`) in the **Lovable SQL editor** (backend). Never change the database any other way.
   2. Copy the changed files from the zip to the same paths in the repo and push to **GitHub**. Lovable syncs from GitHub.
   3. Test and report back. Keep changes small and surgical; do not rewrite working code.
 - Website text is **plain English** (no Roman Urdu). The owner chats in Roman Urdu / English.
@@ -51,7 +51,7 @@ Live: https://rzshoes.lovable.app · Repo: `Arslanasif9t9/rzshoes` · Built on L
 - **One discount per order: the biggest wins** (coupon / friend code, welcome offer, loyalty badge). Worked out in SQL (`_quote`), never in the browser. Welcome + referral are OFF by default; loyalty badges are ON (3/6/10 delivered orders = 3/5/8%).
 - **Badges count delivered orders of signed-in customers.** Guests get no badge, which is the reason to sign up. Guest orders are linked to an account only with order number + phone (`claim_order`), never by phone alone.
 - **"Message to customer"** (`order_messages`) is what customers see. "Internal note" (`admin_note`) is private.
-- **Support chat:** guests chat with a secret token kept in the browser (no login); all guest access goes through SECURITY DEFINER functions. Signed-in customers can also reach their chats by user id. Updates use polling (4 s open, 20 s closed for customers; 4-10 s for admin), not Supabase Realtime. Photos are in a public bucket `support` with random paths (images only, 5 MB). Limits: 10 messages/minute per chat, 3 open chats per phone per day.
+- **Support chat:** guests chat with a secret token kept in the browser (no login); all guest access goes through SECURITY DEFINER functions. Signed-in customers can also reach their chats by user id. Updates use polling (4 s open, 20 s closed for customers; 4-10 s for admin), not Supabase Realtime. Photos are in a public bucket `support` with random paths (images only, 5 MB). Admin buttons: Done (closes; a new customer message reopens) and Block (blocks the phone number in chat, customer sees a notice; Unblock undoes it). Limits: 10 messages/minute per chat, 3 open chats per phone per day.
 - No fake ratings anywhere (the old hard-coded stars were removed).
 - If the database cannot be reached, `fetchStoreSettings()` falls back to defaults so the site still renders.
 

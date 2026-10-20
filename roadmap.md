@@ -8,7 +8,7 @@
 - [x] Phase 3d: Order tracking: status timeline, courier + tracking number, guest /track page
 - [x] Phase 3e: card add-to-bag + animation + floating bag, optional size, real stock, search, wishlist, account pages, guest -> account, customer messages, coupons / badges / welcome / referral, customers page, order tools (migration 0005)
 - [x] Phase 3f: support chat (customer window, photos, admin inbox, quick replies, unread badge + sound, chat settings; migration 0006)
-- [ ] Owner testing of 3f (run docs/database/run_0002_to_0006.sql first, then push the code)
+- [ ] Owner testing of 3f (run docs/database/run_0002_to_0007.sql first, then push the code)
 - [ ] Later: order e-mail/SMS, real reviews, 'Returned' status, online payments
 
 See `docs/PROJECT_CONTEXT.md` and `docs/database/README.md` for how to continue.
