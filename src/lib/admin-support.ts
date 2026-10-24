@@ -3,7 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 
 export type AdminChat = Omit<Tables<"support_chats">, "token">;
-const COLS = "id, user_id, customer_name, blocked, phone, phone_digits, topic, product_sku, product_name, order_number, status, unread_admin, unread_customer, admin_read_at, customer_read_at, last_sender, last_message_at, created_at";
+const COLS = "id, user_id, customer_name, blocked, ai_mode, needs_human, ai_replies, ai_paused_until, phone, phone_digits, topic, product_sku, product_name, order_number, status, unread_admin, unread_customer, admin_read_at, customer_read_at, last_sender, last_message_at, created_at";
 
 export const adminChatsQuery = queryOptions({
   queryKey: ["admin", "chats"],
@@ -53,3 +53,48 @@ export function beep() {
     setTimeout(() => void ctx.close(), 600);
   } catch { /* ignore */ }
 }
+
+export const aiSettingsQuery = queryOptions({
+  queryKey: ["admin", "ai-settings"],
+  queryFn: async () => {
+    const { data, error } = await supabase.from("ai_settings").select("*").eq("id", 1).single();
+    if (error) throw error;
+    return data;
+  },
+  refetchInterval: 15_000,
+});
+
+const KEY_COLS = "id, label, key_hint, priority, is_active, status, cooldown_until, last_error, last_used_at, last_ok_at, uses_today, uses_day, created_at";
+export const aiKeysQuery = queryOptions({
+  queryKey: ["admin", "ai-keys"],
+  queryFn: async () => {
+    const { data, error } = await supabase.from("ai_keys").select(KEY_COLS).order("priority", { ascending: true }).order("created_at", { ascending: true });
+    if (error) throw error;
+    return data;
+  },
+  refetchInterval: 15_000,
+});
+
+export const aiRulesQuery = queryOptions({
+  queryKey: ["admin", "ai-rules"],
+  queryFn: async () => {
+    const { data, error } = await supabase.from("ai_phone_rules").select("*").order("created_at", { ascending: false });
+    if (error) throw error;
+    return data;
+  },
+});
+
+/** Small status for the admin menu: is the AI broken, and how many chats need a person. */
+export const aiAlertQuery = queryOptions({
+  queryKey: ["admin", "ai-alert"],
+  queryFn: async () => {
+    const [s, c] = await Promise.all([
+      supabase.from("ai_settings").select("enabled, down, down_reason").eq("id", 1).maybeSingle(),
+      supabase.from("support_chats").select("id", { count: "exact", head: true }).eq("needs_human", true),
+    ]);
+    return { enabled: s.data?.enabled ?? false, down: s.data?.down ?? false, reason: s.data?.down_reason ?? "", needsHuman: c.count ?? 0 };
+  },
+  refetchInterval: 10_000,
+});
+
+export type KeyStatusRow = Awaited<ReturnType<NonNullable<typeof aiKeysQuery.queryFn>>>[number];

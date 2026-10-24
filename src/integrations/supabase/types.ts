@@ -401,10 +401,28 @@ export type Database = {
         Update: { code?: string; created_at?: string; id?: string; order_id?: string; referrer_user_id?: string; status?: string }
         Relationships: []
       }
+      ai_settings: {
+        Row: { daily_cap: number; down: boolean; down_at: string | null; down_reason: string; enabled: boolean; extra_instructions: string; hours_end: string; hours_start: string; id: number; max_per_minute: number; max_replies_per_chat: number; min_delay_seconds: number; model: string; pause_hours: number; scope: string; slow_minutes: number; timing: string; updated_at: string }
+        Insert: { daily_cap?: number; down?: boolean; down_at?: string | null; down_reason?: string; enabled?: boolean; extra_instructions?: string; hours_end?: string; hours_start?: string; id?: number; max_per_minute?: number; max_replies_per_chat?: number; min_delay_seconds?: number; model?: string; pause_hours?: number; scope?: string; slow_minutes?: number; timing?: string; updated_at?: string }
+        Update: { daily_cap?: number; down?: boolean; down_at?: string | null; down_reason?: string; enabled?: boolean; extra_instructions?: string; hours_end?: string; hours_start?: string; id?: number; max_per_minute?: number; max_replies_per_chat?: number; min_delay_seconds?: number; model?: string; pause_hours?: number; scope?: string; slow_minutes?: number; timing?: string; updated_at?: string }
+        Relationships: []
+      }
+      ai_keys: {
+        Row: { api_key: string; cooldown_until: string | null; created_at: string; id: string; is_active: boolean; key_hint: string | null; label: string; last_error: string; last_ok_at: string | null; last_used_at: string | null; priority: number; status: string; uses_day: string | null; uses_today: number }
+        Insert: { api_key: string; cooldown_until?: string | null; created_at?: string; id?: string; is_active?: boolean; label: string; last_error?: string; last_ok_at?: string | null; last_used_at?: string | null; priority?: number; status?: string; uses_day?: string | null; uses_today?: number }
+        Update: { api_key?: string; cooldown_until?: string | null; created_at?: string; id?: string; is_active?: boolean; label?: string; last_error?: string; last_ok_at?: string | null; last_used_at?: string | null; priority?: number; status?: string; uses_day?: string | null; uses_today?: number }
+        Relationships: []
+      }
+      ai_phone_rules: {
+        Row: { created_at: string; mode: string; phone_digits: string }
+        Insert: { created_at?: string; mode: string; phone_digits: string }
+        Update: { created_at?: string; mode?: string; phone_digits?: string }
+        Relationships: []
+      }
       support_chats: {
-        Row: { admin_read_at: string | null; blocked: boolean; created_at: string; customer_name: string; customer_read_at: string | null; id: string; last_message_at: string; last_sender: string; order_number: string; phone: string; phone_digits: string | null; product_name: string; product_sku: string; status: string; token: string; topic: string; unread_admin: number; unread_customer: number; user_id: string | null }
-        Insert: { admin_read_at?: string | null; blocked?: boolean; created_at?: string; customer_name: string; customer_read_at?: string | null; id?: string; last_message_at?: string; last_sender?: string; order_number?: string; phone: string; product_name?: string; product_sku?: string; status?: string; token?: string; topic?: string; unread_admin?: number; unread_customer?: number; user_id?: string | null }
-        Update: { admin_read_at?: string | null; blocked?: boolean; created_at?: string; customer_name?: string; customer_read_at?: string | null; id?: string; last_message_at?: string; last_sender?: string; order_number?: string; phone?: string; product_name?: string; product_sku?: string; status?: string; token?: string; topic?: string; unread_admin?: number; unread_customer?: number; user_id?: string | null }
+        Row: { admin_read_at: string | null; ai_mode: string; ai_paused_until: string | null; ai_replies: number; ai_typing_until: string | null; needs_human: boolean; blocked: boolean; created_at: string; customer_name: string; customer_read_at: string | null; id: string; last_message_at: string; last_sender: string; order_number: string; phone: string; phone_digits: string | null; product_name: string; product_sku: string; status: string; token: string; topic: string; unread_admin: number; unread_customer: number; user_id: string | null }
+        Insert: { admin_read_at?: string | null; ai_mode?: string; ai_paused_until?: string | null; ai_replies?: number; ai_typing_until?: string | null; needs_human?: boolean; blocked?: boolean; created_at?: string; customer_name: string; customer_read_at?: string | null; id?: string; last_message_at?: string; last_sender?: string; order_number?: string; phone: string; product_name?: string; product_sku?: string; status?: string; token?: string; topic?: string; unread_admin?: number; unread_customer?: number; user_id?: string | null }
+        Update: { admin_read_at?: string | null; ai_mode?: string; ai_paused_until?: string | null; ai_replies?: number; ai_typing_until?: string | null; needs_human?: boolean; blocked?: boolean; created_at?: string; customer_name?: string; customer_read_at?: string | null; id?: string; last_message_at?: string; last_sender?: string; order_number?: string; phone?: string; product_name?: string; product_sku?: string; status?: string; token?: string; topic?: string; unread_admin?: number; unread_customer?: number; user_id?: string | null }
         Relationships: []
       }
       support_messages: {
@@ -459,6 +477,7 @@ export type Database = {
       my_referral_code: { Args: Record<PropertyKey, never>; Returns: string }
       claim_order: { Args: { _number: string; _phone: string }; Returns: boolean }
       cancel_order: { Args: { _number: string; _phone?: string | null }; Returns: boolean }
+      support_request_human: { Args: { _chat: string; _token: string | null }; Returns: undefined }
       support_start: { Args: { _name: string; _phone: string; _body: string; _topic?: string; _product_sku?: string; _product_name?: string; _order_number?: string; _image?: string }; Returns: Json }
       support_send: { Args: { _chat: string; _token: string | null; _body: string; _image?: string }; Returns: undefined }
       support_get: { Args: { _chat: string; _token: string | null; _mark?: boolean }; Returns: Json }

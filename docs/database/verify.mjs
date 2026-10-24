@@ -1,7 +1,7 @@
 import { PGlite } from "@electric-sql/pglite";
 import { readFileSync } from "node:fs";
 
-// Checks migrations 0000-0007 on a real Postgres engine (PGlite) with stand-ins for Supabase auth/roles/products,
+// Checks migrations 0000-0008 on a real Postgres engine (PGlite) with stand-ins for Supabase auth/roles/products,
 // then tests the security rules (RLS), place_order, track_order, the status-history trigger and the backfill.
 // Run from the repo root:  npm i --no-save @electric-sql/pglite  &&  node docs/database/verify.mjs
 // Update this script whenever a new migration is added. It does not touch the real database.
@@ -42,11 +42,11 @@ const ADMIN = "11111111-1111-4111-8111-111111111111", BUYER = "22222222-2222-422
 for (const f of ["0000_orders.sql", "0001_store_settings.sql"]) await db.exec(readFileSync(MIG + f, "utf8"));
 // an order that exists BEFORE tracking migration (tests the backfill)
 await db.exec(`insert into orders(customer_name,phone,city,address,subtotal,total,status) values ('Old Buyer','0300 1112223','Narowal','Old street 1',1000,1250,'confirmed')`);
-for (const f of ["0002_store_contact.sql", "0003_customer_accounts.sql", "0004_order_tracking.sql", "0005_growth.sql", "0006_support_chat.sql", "0007_chat_block.sql"]) {
+for (const f of ["0002_store_contact.sql", "0003_customer_accounts.sql", "0004_order_tracking.sql", "0005_growth.sql", "0006_support_chat.sql", "0007_chat_block.sql", "0008_ai_reply.sql"]) {
   try { await db.exec(readFileSync(MIG + f, "utf8")); check(true, `${f} runs without errors`); }
   catch (e) { check(false, `${f}: ${e.message}`); }
 }
-for (const f of ["0002_store_contact.sql", "0003_customer_accounts.sql", "0004_order_tracking.sql", "0005_growth.sql", "0006_support_chat.sql", "0007_chat_block.sql"]) {
+for (const f of ["0002_store_contact.sql", "0003_customer_accounts.sql", "0004_order_tracking.sql", "0005_growth.sql", "0006_support_chat.sql", "0007_chat_block.sql", "0008_ai_reply.sql"]) {
   try { await db.exec(readFileSync(MIG + f, "utf8")); check(true, `${f} can be run a second time without errors`); }
   catch (e) { check(false, `${f} (second run): ${e.message}`); }
 }
@@ -408,19 +408,72 @@ await as("anon");
 check(!(await tryq("select support_send($1,$2,'back again')", [chatId, tok])).e, "unblocked number can send again");
 await as(null);
 
-// The single paste-in file (docs/database/run_0002_to_0007.sql) on a fresh database, run twice.
+// ---------------- 0008: AI reply ----------------
+await as("authenticated", ADMIN);
+check((await tryq("update ai_settings set enabled = true, scope = 'selected', model = 'gemini-test' returning id")).r?.rows.length === 1, "admin can edit AI settings");
+check((await tryq("insert into ai_keys(label, api_key) values ('Key 1', 'AIzaSyFAKEKEYFAKEKEYFAKEKEY1234') returning id")).r?.rows.length === 1, "admin can add an API key");
+check((await tryq("select api_key from ai_keys")).e, "browser cannot read the secret key column");
+check((await tryq("select * from ai_keys")).e, "select * on ai_keys is refused");
+const kr = (await tryq("select label, key_hint, status from ai_keys")).r?.rows[0];
+check(kr?.key_hint === "1234" && kr?.status === "unknown", "admin sees only the masked hint and status");
+check((await tryq("update ai_keys set status = 'ok'")).e, "admin cannot fake the key status");
+check((await tryq("update ai_keys set priority = 5, is_active = false returning id")).r?.rows.length === 1, "admin can reorder and switch a key off");
+check((await tryq("insert into ai_phone_rules(phone_digits, mode) values ('3015551234', 'on') returning phone_digits")).r?.rows.length === 1, "admin can set a per-customer rule");
+check((await tryq("insert into support_messages(chat_id,sender,body) values ($1,'ai','hello') returning id", [chatId])).e, "admin cannot post as the AI");
+await as("authenticated", OTHER);
+check(((await tryq("select * from ai_settings")).r?.rows.length ?? 0) === 0, "customers cannot read AI settings");
+check((await tryq("select label from ai_keys")).e || ((await tryq("select label from ai_keys")).r?.rows.length ?? 0) === 0, "customers cannot read AI keys");
+await as("anon");
+check((await tryq("select * from ai_phone_rules")).e, "anon cannot read per-customer rules");
+await as(null);
+await db.query("update ai_keys set api_key = 'AIzaSyNEWKEYNEWKEYNEWKEYNEWK9999', status = 'ok'");
+check((await db.query("select status, key_hint from ai_keys")).rows[0].status === "unknown", "replacing a key resets its status");
+await db.query("insert into support_messages(chat_id,sender,body) values ($1,'ai','Hello from the assistant')", [chatId]);
+await db.query("update support_chats set unread_admin = 0, unread_customer = 0, needs_human = true where id = $1", [chatId]);
+await db.query("insert into support_messages(chat_id,sender,body) values ($1,'ai','Another')", [chatId]);
+let cr = (await db.query("select unread_customer, unread_admin, last_sender, needs_human from support_chats where id=$1", [chatId])).rows[0];
+check(cr.last_sender === "ai" && cr.unread_customer === 1 && cr.unread_admin === 0 && cr.needs_human === true, "AI reply notifies the customer, does not clear needs_human");
+await db.query("update ai_settings set pause_hours = 2");
+await db.query("insert into support_messages(chat_id,sender,body) values ($1,'admin','Team here')", [chatId]);
+cr = (await db.query("select needs_human, ai_paused_until > now() + interval '1 hour 50 minutes' as paused from support_chats where id=$1", [chatId])).rows[0];
+check(cr.needs_human === false && cr.paused === true, "human reply clears needs_human and pauses the AI for pause_hours");
+await db.query("update ai_settings set pause_hours = 0");
+await db.query("insert into support_messages(chat_id,sender,body) values ($1,'admin','Again')", [chatId]);
+check((await db.query("select ai_paused_until > now() + interval '300 days' as forever from support_chats where id=$1", [chatId])).rows[0].forever === true, "pause_hours = 0 pauses until re-enabled");
+await as("anon");
+await db.query("select support_request_human($1,$2)", [chatId, tok]);
+await as(null);
+cr = (await db.query("select needs_human, ai_paused_until > now() + interval '300 days' as forever from support_chats where id=$1", [chatId])).rows[0];
+check(cr.needs_human === true && cr.forever === true, "Talk to a person flags the chat for the team");
+check((await db.query("select count(*)::int c from support_messages where chat_id=$1 and sender='ai' and body like 'I have asked our team%'", [chatId])).rows[0].c === 1, "Talk to a person leaves a friendly AI note");
+await as("anon");
+await db.query("select support_request_human($1,$2)", [chatId, tok]);
+check((await tryq("select support_request_human($1, gen_random_uuid())", [chatId])).e, "wrong token cannot request a human");
+await as(null);
+check((await db.query("select count(*)::int c from support_messages where chat_id=$1 and sender='ai' and body like 'I have asked our team%'", [chatId])).rows[0].c === 1, "asking twice does not repeat the note");
+await as("anon");
+const gj = (await db.query("select support_get($1,$2,false) r", [chatId, tok])).rows[0].r;
+check(gj.needs_human === true && gj.ai_typing === false, "customer window sees needs_human and typing flags");
+await as(null);
+await db.query("update support_chats set ai_typing_until = now() + interval '30 seconds' where id=$1", [chatId]);
+await as("anon");
+check((await db.query("select support_get($1,$2,false) r", [chatId, tok])).rows[0].r.ai_typing === true, "typing flag is on while the AI works");
+await as(null);
+await db.query("update ai_settings set enabled = false, scope = 'everyone', pause_hours = 6");
+
+// The single paste-in file (docs/database/run_0002_to_0008.sql) on a fresh database, run twice.
 {
   const db2 = new PGlite();
   await db2.exec(BOOT);
   for (const f of ["0000_orders.sql", "0001_store_settings.sql"]) await db2.exec(readFileSync(MIG + f, "utf8"));
   await db2.exec("insert into orders(customer_name,phone,city,address,subtotal,total,status) values ('Old','0300 1112223','Narowal','Old street 1',1000,1250,'shipped')");
-  const ALL = readFileSync(new URL("./run_0002_to_0007.sql", import.meta.url), "utf8");
-  try { await db2.exec(ALL); await db2.exec(ALL); check(true, "combined run_0002_to_0007.sql runs twice without errors"); }
+  const ALL = readFileSync(new URL("./run_0002_to_0008.sql", import.meta.url), "utf8");
+  try { await db2.exec(ALL); await db2.exec(ALL); check(true, "combined run_0002_to_0008.sql runs twice without errors"); }
   catch (e) { check(false, "combined file: " + e.message); }
   const h = (await db2.query("select status from order_status_history")).rows.map((r) => r.status).sort().join();
   check(h === "pending,shipped", "combined file: backfill is not duplicated by the second run (" + h + ")");
-  const fn = (await db2.query("select count(*)::int c from pg_proc where proname in ('track_order','place_order','log_order_status','support_start')")).rows[0].c;
-  check(fn === 4, "combined file: functions exist");
+  const fn = (await db2.query("select count(*)::int c from pg_proc where proname in ('track_order','place_order','log_order_status','support_start','support_request_human')")).rows[0].c;
+  check(fn === 5, "combined file: functions exist");
 }
 
 console.log(failed ? `\n${failed} FAILED` : "\nALL PASSED");

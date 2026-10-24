@@ -1,12 +1,12 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouterState } from "@tanstack/react-router";
-import { Check, CheckCheck, ImagePlus, Loader2, MessageSquare, Send, X } from "lucide-react";
+import { Bot, Check, CheckCheck, ImagePlus, Loader2, MessageSquare, Send, UserRound, X } from "lucide-react";
 import { toast } from "sonner";
 import { customerQuery } from "@/lib/customer";
 import { useStore } from "@/lib/store-settings";
 import {
-  adoptChat, chatQuery, closeChat, forgetChat, initChat, myChatsQuery, openChat, photoUrl, readWho, sendChatMessage, startChat, timeLabel, TOPICS, uploadPhoto, useChatUi,
+  adoptChat, askAi, chatQuery, requestHuman, closeChat, forgetChat, initChat, myChatsQuery, openChat, photoUrl, readWho, sendChatMessage, startChat, timeLabel, TOPICS, uploadPhoto, useChatUi,
   type ChatData, type ChatMessage,
 } from "@/lib/support";
 import { ChatImage, PendingPhoto } from "@/components/chat-image";
@@ -56,7 +56,8 @@ function ChatWindow() {
   const ui = useChatUi();
   const store = useStore();
   const stored = ui.stored;
-  const chat = useQuery({ ...chatQuery(stored, true), refetchInterval: 4000 });
+  const [fastUntil, setFastUntil] = useState(0);
+  const chat = useQuery({ ...chatQuery(stored, true), refetchInterval: () => (Date.now() < fastUntil ? 1500 : 4000) });
   const qc = useQueryClient();
   useEffect(() => {
     if (chat.isSuccess && chat.data === null && stored) forgetChat();
@@ -73,7 +74,7 @@ function ChatWindow() {
         <button type="button" aria-label="Close chat" onClick={closeChat} className="grid size-8 place-items-center rounded-full hover:bg-black/15"><X className="size-4" /></button>
       </header>
       {stored && !data && chat.isLoading ? <div className="grid flex-1 place-items-center"><Loader2 className="size-5 animate-spin text-primary" /></div>
-        : stored && data ? <Conversation data={data} greeting={store.chat_greeting} away={store.chat_away_message} onSent={() => void qc.invalidateQueries({ queryKey: ["support", "chat"] })} />
+        : stored && data ? <Conversation data={data} greeting={store.chat_greeting} away={store.chat_away_message} onSent={() => { setFastUntil(Date.now() + 25_000); setTimeout(() => void qc.invalidateQueries({ queryKey: ["support", "chat"] }), 700); void qc.invalidateQueries({ queryKey: ["support", "chat"] }); }} />
         : <StartForm greeting={store.chat_greeting} />}
     </div>
   );
@@ -162,7 +163,27 @@ function Conversation({ data, greeting, away, onSent }: { data: ChatData; greeti
   const end = useRef<HTMLDivElement>(null);
   const last = data.messages[data.messages.length - 1]?.id;
   useEffect(() => { end.current?.scrollIntoView({ block: "end" }); }, [last]);
-  const hasTeamReply = useMemo(() => data.messages.some((m) => m.sender === "admin"), [data.messages]);
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => { const t = setInterval(() => setNow(Date.now()), 4000); return () => clearInterval(t); }, []);
+  const lastMsg = data.messages[data.messages.length - 1];
+  // Nobody has answered yet: show the calm "our team will reply" note after a short wait (never an error).
+  const waiting = !!lastMsg && lastMsg.sender === "customer" && !data.ai_typing && now - new Date(lastMsg.created_at).getTime() > 12_000;
+  const lastAi = [...data.messages].reverse().find((m) => m.sender !== "customer");
+  const canAskPerson = !data.needs_human && !data.blocked && lastAi?.sender === "ai" && lastMsg?.sender === "ai";
+  // Slow-reply mode: the AI steps in only after the team had a few minutes, so the open window re-checks now and then (max 10 times).
+  const tries = useRef(0);
+  const unanswered = lastMsg?.sender === "customer" && !data.ai_typing && !data.blocked;
+  useEffect(() => {
+    if (!unanswered) { tries.current = 0; return; }
+    const t = setInterval(() => { if (tries.current < 10) { tries.current += 1; askAi(stored); } }, 30_000);
+    return () => clearInterval(t);
+  }, [unanswered, stored]);
+  const [asking, setAsking] = useState(false);
+  async function askPerson() {
+    setAsking(true);
+    try { await requestHuman(stored); onSent(); } catch (err) { toast.error(err instanceof Error ? err.message : "Could not send your request"); }
+    setAsking(false);
+  }
 
   async function pick(f: File | undefined) {
     if (!f) return;
@@ -192,6 +213,7 @@ function Conversation({ data, greeting, away, onSent }: { data: ChatData; greeti
           return (
             <div key={m.id} className={`flex ${mine ? "justify-end" : "justify-start"}`}>
               <div className={`max-w-[85%] rounded-lg p-2.5 text-sm shadow-sm ${mine ? "rounded-tr-none bg-primary text-primary-foreground" : "rounded-tl-none bg-card"}`}>
+                {!mine && <p className="mb-1 flex items-center gap-1 text-[10px] font-semibold text-primary">{m.sender === "ai" ? <><Bot className="size-3" /> R.Z Assistant · AI</> : <><UserRound className="size-3" /> R.Z Shoes team</>}</p>}
                 {m.image_path && <ChatImage src={photoUrl(m.image_path)} alt="Sent photo" />}
                 {m.body && <p className="whitespace-pre-wrap break-words">{m.body}</p>}
                 <p className={`mt-1 flex items-center justify-end gap-1 text-[10px] ${mine ? "opacity-80" : "text-muted-foreground"}`}>{timeLabel(m.created_at)}{mine && <Tick m={m} seenAt={data.admin_read_at} />}</p>
@@ -199,7 +221,10 @@ function Conversation({ data, greeting, away, onSent }: { data: ChatData; greeti
             </div>
           );
         })}
-        {!hasTeamReply && data.messages.length > 0 && <p className="mx-auto max-w-[90%] rounded-lg bg-card/80 p-2 text-center text-[11px] text-muted-foreground">{away}</p>}
+        {data.ai_typing && <div className="flex justify-start" aria-label="The assistant is typing"><div className="flex items-center gap-1 rounded-lg rounded-tl-none bg-card px-3 py-3 shadow-sm">{[0, 1, 2].map((i) => <span key={i} className="size-1.5 animate-bounce rounded-full bg-muted-foreground" style={{ animationDelay: `${i * 150}ms` }} />)}</div></div>}
+        {canAskPerson && <button type="button" disabled={asking} onClick={askPerson} className="ml-1 text-[11px] font-semibold text-primary underline disabled:opacity-60">{asking ? "Asking…" : "Talk to a person"}</button>}
+        {data.needs_human && <p className="mx-auto max-w-[90%] rounded-lg bg-card/80 p-2 text-center text-[11px] text-muted-foreground">Our team has been asked to reply. They will answer as soon as possible.</p>}
+        {waiting && !data.needs_human && <p className="mx-auto max-w-[90%] rounded-lg bg-card/80 p-2 text-center text-[11px] text-muted-foreground">{away}</p>}
         <div ref={end} />
       </div>
       {data.status === "closed" && !data.blocked && <p className="border-t border-border bg-card px-3 py-2 text-center text-[11px] text-muted-foreground">This chat was closed by our team. Send a message to open it again.</p>}

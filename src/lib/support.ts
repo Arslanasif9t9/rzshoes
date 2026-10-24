@@ -1,14 +1,17 @@
 import { useSyncExternalStore } from "react";
 import { queryOptions } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { requestAiReply } from "@/lib/ai.functions";
 
 /** Support chat helpers. Guests are identified by a secret token kept in this browser; signed-in customers can also be matched by user id. */
 export type ChatContext = { topic?: string; productSku?: string; productName?: string; orderNumber?: string };
-export type ChatMessage = { id: string; sender: "customer" | "admin"; body: string; image_path: string; created_at: string };
+export type ChatMessage = { id: string; sender: "customer" | "admin" | "ai"; body: string; image_path: string; created_at: string };
 export type ChatData = {
   id: string;
   status: "open" | "closed";
   blocked: boolean;
+  ai_typing: boolean;
+  needs_human: boolean;
   unread: number;
   admin_read_at: string | null;
   topic: string;
@@ -114,11 +117,23 @@ export async function startChat(input: { name: string; phone: string; body: stri
     localStorage.setItem(WHO_KEY, JSON.stringify({ name: input.name, phone: input.phone }));
   } catch { /* ignore */ }
   set({ stored, context: null });
+  askAi(stored);
   return stored;
 }
 
 export async function sendChatMessage(s: Stored, body: string, image: string) {
   const { error } = await supabase.rpc("support_send", { _chat: s.id, _token: s.token, _body: body, _image: image });
+  if (error) throw new Error(error.message);
+  askAi(s);
+}
+
+/** Asks the server to answer with the AI (does nothing when AI is off for this chat). Never shows an error to the customer. */
+export function askAi(s: Stored) {
+  void requestAiReply({ data: { chatId: s.id, token: s.token } }).catch(() => undefined);
+}
+
+export async function requestHuman(s: Stored) {
+  const { error } = await supabase.rpc("support_request_human", { _chat: s.id, _token: s.token });
   if (error) throw new Error(error.message);
 }
 

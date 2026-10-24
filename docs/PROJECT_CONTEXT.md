@@ -5,7 +5,7 @@ Live: https://rzshoes.lovable.app · Repo: `Arslanasif9t9/rzshoes` · Built on L
 
 ## How we work (important)
 - Lovable credits ran out, so work continues **by hand**: the assistant sends a zip of changed files and SQL files.
-  1. Run the SQL (currently the single combined, re-runnable file `docs/database/run_0002_to_0007.sql`) in the **Lovable SQL editor** (backend). Never change the database any other way.
+  1. Run the SQL (currently the single combined, re-runnable file `docs/database/run_0002_to_0008.sql`) in the **Lovable SQL editor** (backend). Never change the database any other way.
   2. Copy the changed files from the zip to the same paths in the repo and push to **GitHub**. Lovable syncs from GitHub.
   3. Test and report back. Keep changes small and surgical; do not rewrite working code.
 - Website text is **plain English** (no Roman Urdu). The owner chats in Roman Urdu / English.
@@ -34,6 +34,7 @@ Live: https://rzshoes.lovable.app · Repo: `Arslanasif9t9/rzshoes` · Built on L
 | Guest -> account (one tap after ordering), cancel pending order | `routes/order-confirmed.$number.tsx`, `lib/last-order.ts`, `components/cancel-order.tsx`; DB `claim_order`, `cancel_order` |
 | Support chat (customer window + button, photos, guest token) | `components/chat-widget.tsx`, `lib/support.ts`, `routes/account.support.tsx`; DB `support_start/send/get`, tables `support_chats`, `support_messages`, bucket `support` |
 | Admin: Support inbox (unread badge + beep, quick replies, close/reopen, WhatsApp ping, chat texts in Settings) | `admin.support.tsx`, `lib/admin-support.ts`, `admin.settings.tsx` (`ChatForm`) |
+| AI auto-reply (Gemini): key fallback, rules, per-chat/customer switches, red alerts | `lib/gemini-rotate.ts` (key rotation), `lib/ai-rules.ts` (who/when, prompt), `lib/ai-reply.server.ts` (pipeline, server only), `lib/ai.functions.ts` (server functions), `components/admin-ai.tsx`, `admin.support.tsx`; DB 0008 |
 | Admin: Marketing (offers, badges, coupons, referrals), Customers, order tools | `admin.marketing.tsx`, `admin.customers.tsx`, `admin.orders.*.tsx` (messages, WhatsApp, packing slip, CSV, quick confirm) |
 | Order tracking (guest + account), timeline | `routes/track.tsx`, `components/order-details.tsx`, `order-timeline.tsx`; DB function `track_order` |
 | Admin: products, orders, settings | `admin.index.tsx`, `admin.products.*`, `admin.orders.*`, `admin.settings.tsx`, `lib/admin-orders.ts` |
@@ -52,6 +53,7 @@ Live: https://rzshoes.lovable.app · Repo: `Arslanasif9t9/rzshoes` · Built on L
 - **Badges count delivered orders of signed-in customers.** Guests get no badge, which is the reason to sign up. Guest orders are linked to an account only with order number + phone (`claim_order`), never by phone alone.
 - **"Message to customer"** (`order_messages`) is what customers see. "Internal note" (`admin_note`) is private.
 - **Support chat:** guests chat with a secret token kept in the browser (no login); all guest access goes through SECURITY DEFINER functions. Signed-in customers can also reach their chats by user id. Updates use polling (4 s open, 20 s closed for customers; 4-10 s for admin), not Supabase Realtime. Photos are in a public bucket `support` with random paths (images only, 5 MB). Admin buttons: Done (closes; a new customer message reopens) and Block (blocks the phone number in chat, customer sees a notice; Unblock undoes it). Limits: 10 messages/minute per chat, 3 open chats per phone per day.
+- **AI auto-reply:** runs on the app's server (TanStack server functions), never in the browser. The customer window calls `requestAiReply` after sending; the server checks the chat token, applies the rules, calls Gemini and saves an `ai` message. Keys live in `ai_keys` (hidden from the browser) and are tried in priority order; quota/invalid/temporary failures put a key to rest and the next key is used in the same request. When every key fails: `ai_settings.down` turns on (red banner + beep in admin), the chat is flagged `needs_human`, and the customer sees only "our team will reply". The AI is read-only: it knows store facts, products/stock and, only when order number + the chat's phone match, order status. Photos and complaints/refunds/"human" requests go straight to a person without calling Gemini. Slow-reply timing works only while the customer window is open. Gemini model names change: it is an editable setting (default gemini-3.5-flash-lite).
 - No fake ratings anywhere (the old hard-coded stars were removed).
 - If the database cannot be reached, `fetchStoreSettings()` falls back to defaults so the site still renders.
 
@@ -63,7 +65,8 @@ Live: https://rzshoes.lovable.app · Repo: `Arslanasif9t9/rzshoes` · Built on L
 - Phase 1 storefront, Phase 2 catalog + admin: done.
 - Phase 3: bag, COD checkout, admin orders, delivery settings: done and confirmed. Store contact settings, on-site ordering, customer accounts and tracking: delivered (migrations 0002–0004), awaiting owner testing.
 - Step E (migration 0005 + storefront/account/admin rework): delivered, owner confirmed OK.
-- Step F (migration 0006 support chat): delivered, awaiting owner testing.
+- Step F/G (migrations 0006-0007 support chat, block): delivered, owner confirmed OK.
+- Step H (migration 0008 AI auto-reply with Gemini): delivered, awaiting owner testing (needs a real Gemini key; server side could not be tested offline).
 - Not built yet: chat e-mail/push alerts (customers only see replies when they return; admin uses the WhatsApp ping), chatbot, order e-mails/SMS (admin uses the WhatsApp button), online payments, real product reviews, 'Returned' order status.
 
 - Earlier polish: admin Orders stats strip (pending, today, all, delivered revenue), login redirect back to checkout, name prefill from sign-up, phone numbers like 3001234567 accepted, all SQL idempotent.

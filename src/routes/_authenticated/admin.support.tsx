@@ -1,10 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, Ban, Check, CheckCheck, ImagePlus, Loader2, MessageCircle, Search, Send } from "lucide-react";
+import { AlertTriangle, ArrowLeft, Ban, Bot, Check, CheckCheck, ImagePlus, Loader2, MessageCircle, Search, Send } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { adminChatsQuery, chatMessagesQuery, type AdminChat } from "@/lib/admin-support";
+import { adminChatsQuery, aiAlertQuery, aiRulesQuery, chatMessagesQuery, type AdminChat } from "@/lib/admin-support";
+import { AdminAi } from "@/components/admin-ai";
 import { photoUrl, timeLabel, uploadPhoto } from "@/lib/support";
 import { toDigits, useStore, waUrl } from "@/lib/store-settings";
 import { ChatImage, PendingPhoto } from "@/components/chat-image";
@@ -14,7 +15,7 @@ import { Textarea } from "@/components/ui/textarea";
 
 export const Route = createFileRoute("/_authenticated/admin/support")({ component: Support });
 
-type Filter = "all" | "unread" | "open" | "closed";
+type Filter = "all" | "needs you" | "unread" | "open" | "closed";
 
 function Support() {
   const qc = useQueryClient();
@@ -22,10 +23,12 @@ function Support() {
   const [filter, setFilter] = useState<Filter>("all");
   const [q, setQ] = useState("");
   const [sel, setSel] = useState<string | null>(null);
+  const [tab, setTab] = useState<"chats" | "ai">("chats");
+  const alert = useQuery(aiAlertQuery).data;
   const list = useMemo(() => {
     const k = q.trim().toLowerCase();
     return (chats.data ?? []).filter((c) =>
-      (filter === "all" || (filter === "unread" ? c.unread_admin > 0 : c.status === filter)) &&
+      (filter === "all" || (filter === "needs you" ? c.needs_human : filter === "unread" ? c.unread_admin > 0 : c.status === filter)) &&
       (!k || `${c.customer_name} ${c.phone} ${c.product_name} ${c.order_number}`.toLowerCase().includes(k)));
   }, [chats.data, filter, q]);
   const current = (chats.data ?? []).find((c) => c.id === sel) ?? null;
@@ -35,10 +38,15 @@ function Support() {
     <div>
       <h1 className="text-3xl text-primary">Support</h1>
       <p className="text-sm text-muted-foreground">Customer chats from the website. New messages appear here by themselves.</p>
-      <div className="mt-6 grid gap-4 md:grid-cols-[20rem_1fr]">
+      {alert?.down && <button type="button" onClick={() => setTab("ai")} className="mt-4 flex w-full items-center gap-2 border-2 border-destructive bg-destructive/10 p-3 text-left text-sm font-semibold text-destructive"><AlertTriangle className="size-5 shrink-0" /> AI auto-reply is NOT working. Customers are told our team will reply, so please answer chats yourself. Tap to see why.</button>}
+      <div className="mt-4 flex gap-2">
+        <button type="button" aria-pressed={tab === "chats"} onClick={() => setTab("chats")} className={`border px-4 py-2 text-xs font-semibold ${tab === "chats" ? "border-primary text-primary" : "border-border text-muted-foreground"}`}>CHATS{!!alert?.needsHuman && <span className="ml-1.5 rounded-full bg-destructive px-1.5 text-[10px] leading-4 text-white">{alert.needsHuman} need you</span>}</button>
+        <button type="button" aria-pressed={tab === "ai"} onClick={() => setTab("ai")} className={`inline-flex items-center gap-1.5 border px-4 py-2 text-xs font-semibold ${tab === "ai" ? "border-primary text-primary" : "border-border text-muted-foreground"}`}><Bot className="size-4" /> AI AUTO-REPLY{alert?.down ? <span className="size-2 rounded-full bg-destructive" /> : alert?.enabled ? <span className="size-2 rounded-full bg-green-600" /> : null}</button>
+      </div>
+      {tab === "ai" ? <div className="mt-6"><AdminAi /></div> : <div className="mt-6 grid gap-4 md:grid-cols-[20rem_1fr]">
         <div className={`${current ? "hidden md:block" : ""}`}>
           <div className="flex flex-wrap gap-2">
-            {(["all", "unread", "open", "closed"] as const).map((f) => <button key={f} type="button" aria-pressed={filter === f} onClick={() => setFilter(f)} className={`border px-3 py-1.5 text-xs font-semibold capitalize ${filter === f ? "border-primary text-primary" : "border-border text-muted-foreground hover:text-primary"}`}>{f}</button>)}
+            {(["all", "needs you", "unread", "open", "closed"] as const).map((f) => <button key={f} type="button" aria-pressed={filter === f} onClick={() => setFilter(f)} className={`border px-3 py-1.5 text-xs font-semibold capitalize ${filter === f ? "border-primary text-primary" : "border-border text-muted-foreground hover:text-primary"}`}>{f}</button>)}
           </div>
           <div className="relative mt-3"><Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" /><Input className="pl-9" placeholder="Name, phone, product or order" value={q} onChange={(e) => setQ(e.target.value)} /></div>
           <ul className="mt-3 max-h-[65vh] divide-y divide-border overflow-y-auto border border-border bg-card">
@@ -48,9 +56,9 @@ function Support() {
               <li key={c.id}>
                 <button type="button" onClick={() => setSel(c.id)} className={`flex w-full items-start gap-3 p-3 text-left hover:bg-secondary/50 ${sel === c.id ? "bg-secondary" : ""}`}>
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-medium">{c.customer_name}</p>
+                    <p className="truncate text-sm font-medium">{c.customer_name}{c.needs_human && <span className="ml-2 rounded bg-destructive px-1.5 py-0.5 text-[10px] font-bold text-white">NEEDS YOU</span>}</p>
                     <p className="truncate text-xs text-muted-foreground">{c.product_name ? `About: ${c.product_name}` : c.order_number ? `Order ${c.order_number}` : c.topic || c.phone}</p>
-                    <p className="mt-0.5 text-[11px] text-muted-foreground">{timeLabel(c.last_message_at)} · {c.status === "closed" ? "Closed" : c.last_sender === "customer" ? "Needs reply" : "Replied"}</p>
+                    <p className="mt-0.5 text-[11px] text-muted-foreground">{timeLabel(c.last_message_at)} · {c.status === "closed" ? "Closed" : c.last_sender === "customer" ? "Needs reply" : c.last_sender === "ai" ? "AI replied" : "Replied"}</p>
                   </div>
                   {c.unread_admin > 0 && <span className="rounded-full bg-primary px-2 py-0.5 text-xs font-bold text-primary-foreground">{c.unread_admin}</span>}
                 </button>
@@ -61,7 +69,7 @@ function Support() {
         <div className={`${current ? "" : "hidden md:block"}`}>
           {current ? <Conversation key={current.id} chat={current} onBack={() => setSel(null)} onChanged={refresh} /> : <p className="border border-border bg-card p-10 text-center text-sm text-muted-foreground">Choose a chat on the left.</p>}
         </div>
-      </div>
+      </div>}
     </div>
   );
 }
@@ -124,6 +132,28 @@ function Conversation({ chat, onBack, onChanged }: { chat: AdminChat; onBack: ()
     toast.success(status === "closed" ? "Marked as done" : "Chat reopened");
     onChanged();
   }
+  const rules = useQuery(aiRulesQuery);
+  const rule = (rules.data ?? []).find((r) => r.phone_digits === chat.phone_digits)?.mode ?? "";
+  const paused = !!chat.ai_paused_until && new Date(chat.ai_paused_until).getTime() > Date.now();
+  async function setAiMode(mode: string) {
+    const { error } = await supabase.from("support_chats").update({ ai_mode: mode }).eq("id", chat.id);
+    if (error) { toast.error(error.message); return; }
+    toast.success(mode === "on" ? "AI is ON for this chat" : mode === "off" ? "AI is OFF for this chat" : "AI follows the general rules for this chat");
+    onChanged();
+  }
+  async function setPhoneRule(mode: string) {
+    if (!chat.phone_digits) return;
+    const { error } = mode ? await supabase.from("ai_phone_rules").upsert({ phone_digits: chat.phone_digits, mode }, { onConflict: "phone_digits" }) : await supabase.from("ai_phone_rules").delete().eq("phone_digits", chat.phone_digits);
+    if (error) { toast.error(error.message); return; }
+    toast.success(mode === "on" ? "AI is always ON for this customer" : mode === "off" ? "AI is never used for this customer" : "Customer rule removed");
+    void qc.invalidateQueries({ queryKey: ["admin", "ai-rules"] });
+  }
+  async function resumeAi() {
+    const { error } = await supabase.from("support_chats").update({ ai_paused_until: null, needs_human: false, ai_replies: 0 }).eq("id", chat.id);
+    if (error) { toast.error(error.message); return; }
+    toast.success("AI will answer the next customer message");
+    onChanged();
+  }
   const ping = waUrl(toDigits(chat.phone), `Assalam o Alaikum ${chat.customer_name}, we have replied to your message in the R.Z Shoes website chat. Please open the chat button on rzshoes.lovable.app to read it.`);
 
   return (
@@ -138,14 +168,23 @@ function Conversation({ chat, onBack, onChanged }: { chat: AdminChat; onBack: ()
         {chat.status === "open" ? <Button size="sm" variant="outline" onClick={() => setStatus("closed")}><Check /> Done</Button> : <Button size="sm" variant="outline" onClick={() => setStatus("open")}>Reopen</Button>}
         {chat.blocked ? <Button size="sm" variant="outline" onClick={() => setBlocked(false)}>Unblock</Button> : <Button size="sm" variant="outline" className="text-destructive" onClick={() => { if (window.confirm(`Block ${chat.customer_name} (${chat.phone})? They will not be able to send any more messages.`)) void setBlocked(true); }}><Ban /> Block</Button>}
       </div>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-border bg-secondary/30 px-3 py-2 text-xs">
+        <span className="inline-flex items-center gap-1 font-semibold text-primary"><Bot className="size-4" /> AI</span>
+        <label className="inline-flex items-center gap-1.5">This chat <select aria-label="AI for this chat" className="h-7 border border-input bg-background px-1" value={chat.ai_mode} onChange={(e) => setAiMode(e.target.value)}><option value="auto">Follow rules</option><option value="on">Always on</option><option value="off">Off</option></select></label>
+        <label className="inline-flex items-center gap-1.5">This customer <select aria-label="AI for this customer" className="h-7 border border-input bg-background px-1" value={rule} onChange={(e) => setPhoneRule(e.target.value)}><option value="">Follow rules</option><option value="on">Always on</option><option value="off">Never</option></select></label>
+        {chat.needs_human && <span className="rounded bg-destructive px-1.5 py-0.5 text-[10px] font-bold text-white">NEEDS YOU: reply below</span>}
+        {(paused || chat.needs_human) && <Button type="button" size="sm" variant="outline" className="h-7" onClick={resumeAi}>Resume AI</Button>}
+      </div>
       <div className="flex-1 space-y-2 overflow-y-auto bg-secondary/40 p-4">
         {msgs.isLoading && <Loader2 className="mx-auto size-5 animate-spin text-primary" />}
         {(msgs.data ?? []).map((m) => {
-          const mine = m.sender === "admin";
+          const mine = m.sender !== "customer";
+          const ai = m.sender === "ai";
           const seen = !!chat.customer_read_at && new Date(chat.customer_read_at) >= new Date(m.created_at);
           return (
             <div key={m.id} className={`flex ${mine ? "justify-end" : "justify-start"}`}>
-              <div className={`max-w-[80%] rounded-lg p-2.5 text-sm shadow-sm ${mine ? "rounded-tr-none bg-primary text-primary-foreground" : "rounded-tl-none bg-card"}`}>
+              <div className={`max-w-[80%] rounded-lg p-2.5 text-sm shadow-sm ${mine ? (ai ? "rounded-tr-none border border-primary/40 bg-card text-foreground" : "rounded-tr-none bg-primary text-primary-foreground") : "rounded-tl-none bg-card"}`}>
+                {ai && <p className="mb-1 flex items-center gap-1 text-[10px] font-semibold text-primary"><Bot className="size-3" /> AI assistant</p>}
                 {m.image_path && <ChatImage src={photoUrl(m.image_path)} alt="Chat photo" />}
                 {m.body && <p className="whitespace-pre-wrap break-words">{m.body}</p>}
                 <p className={`mt-1 flex items-center justify-end gap-1 text-[10px] ${mine ? "opacity-80" : "text-muted-foreground"}`}>{timeLabel(m.created_at)}{mine && (seen ? <CheckCheck className="size-3.5 text-sky-300" aria-label="Seen" /> : <Check className="size-3.5 opacity-70" aria-label="Sent" />)}</p>
